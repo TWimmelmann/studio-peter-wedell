@@ -1,0 +1,48 @@
+---
+import { getLangFromUrl, useTranslations, localizedPath, alternateLangPath } from '@i18n/utils';
+import { getSettings } from '@lib/content';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const altPath = alternateLangPath(lang, Astro.url.pathname);
+const settings = await getSettings();
+const studioName = settings?.studioName ?? 'Studio';
+
+const links = [
+  { href: localizedPath(lang, '/projects'), label: t('nav.work') },
+  { href: localizedPath(lang, '/about'), label: t('nav.about') },
+  { href: localizedPath(lang, '/contact'), label: t('nav.contact') },
+];
+
+const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<header class="sticky top-0 z-40 bg-paper/85 backdrop-blur supports-[backdrop-filter]:bg-paper/70">
+  <div class="container-x flex items-center justify-between h-16 md:h-20">
+    <a href={localizedPath(lang, '/')} class="font-serif text-lg md:text-xl tracking-tight">
+      {studioName}
+    </a>
+    <nav aria-label="Primary" class="flex items-center gap-6 md:gap-9 text-sm">
+      {links.map((l) => {
+        const isActive = current === l.href.replace(/\/$/, '') || current.startsWith(l.href + '/');
+        return (
+          <a
+            href={l.href}
+            class={`link-underline ${isActive ? 'opacity-100' : 'opacity-80 hover:opacity-100'}`}
+            aria-current={isActive ? 'page' : undefined}
+          >
+            {l.label}
+          </a>
+        );
+      })}
+      <a
+        href={altPath}
+        class="text-xs uppercase tracking-widest text-muted hover:text-ink"
+        aria-label="Switch language"
+      >
+        {t('lang.toggle')}
+      </a>
+    </nav>
+  </div>
+  <div class="hairline"></div>
+</header>

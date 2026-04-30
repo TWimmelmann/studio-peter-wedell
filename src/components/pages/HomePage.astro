@@ -1,0 +1,33 @@
+---
+import Layout from '@layouts/Layout.astro';
+import ProjectCard from '@components/ProjectCard.astro';
+import { getFeaturedProjects } from '@lib/content';
+import { getLangFromUrl, useTranslations, localizedPath } from '@i18n/utils';
+
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const featured = await getFeaturedProjects();
+---
+
+<Layout>
+  <section class="container-x pt-16 md:pt-28 pb-20 md:pb-28">
+    <h1 class="font-serif text-display max-w-prose-wide">{t('home.intro.title')}</h1>
+    <p class="mt-8 text-lede text-muted max-w-prose-narrow">{t('home.intro.lede')}</p>
+  </section>
+
+  <section class="container-x">
+    <div class="hairline mb-10 md:mb-14"></div>
+    <div class="flex items-baseline justify-between mb-8 md:mb-12">
+      <h2 class="font-serif text-h2">{t('home.featured')}</h2>
+      <a href={localizedPath(lang, '/projects')} class="text-sm link-underline">{t('home.viewAll')}</a>
+    </div>
+
+    <div class="grid gap-10 md:gap-14 md:grid-cols-2">
+      {featured.map((p, i) => (
+        <div class={i === 0 ? 'md:col-span-2' : ''}>
+          <ProjectCard project={p} size={i === 0 ? 'lg' : 'md'} />
+        </div>
+      ))}
+    </div>
+  </section>
+</Layout>

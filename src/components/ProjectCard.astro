@@ -1,0 +1,43 @@
+---
+import { getLangFromUrl, localizedPath } from '@i18n/utils';
+import { imageSrc, localized } from '@lib/image';
+import type { Project } from '@lib/sanity';
+
+interface Props {
+  project: Project;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const { project, size = 'md' } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const href = localizedPath(lang, `/projects/${project.slug.current}`);
+const title = localized(project.title, lang);
+const subtitle = localized(project.shortDescription, lang);
+
+const widthMap = { sm: 800, md: 1200, lg: 1800 };
+const w = widthMap[size];
+const src = imageSrc(project.cover, w, Math.round(w * 0.75));
+---
+
+<a href={href} class="group block">
+  <div class="overflow-hidden bg-line/40 aspect-[4/3]">
+    <img
+      src={src}
+      alt={localized(project.cover?.alt, lang) || title}
+      loading="lazy"
+      decoding="async"
+      class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+    />
+  </div>
+  <div class="mt-4 flex items-baseline justify-between gap-4">
+    <div>
+      <h3 class="font-serif text-lg md:text-xl leading-tight">{title}</h3>
+      {subtitle && <p class="text-sm text-muted mt-1">{subtitle}</p>}
+    </div>
+    <div class="text-xs text-muted whitespace-nowrap pt-1">
+      {project.location && <span>{project.location}</span>}
+      {project.location && project.year && <span class="mx-1">·</span>}
+      {project.year && <span>{project.year}</span>}
+    </div>
+  </div>
+</a>

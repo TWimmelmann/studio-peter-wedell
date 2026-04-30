@@ -1,0 +1,50 @@
+---
+import { imageSrc, localized } from '@lib/image';
+import { getLangFromUrl } from '@i18n/utils';
+import type { SanityImage } from '@lib/sanity';
+
+interface Props {
+  images: SanityImage[];
+  variant?: 'photo' | 'plan';
+}
+
+const { images, variant = 'photo' } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+
+// Editorial alternating layout: every 3rd image is full-width
+const layout = (i: number): 'full' | 'half-l' | 'half-r' => {
+  const m = i % 5;
+  if (m === 0) return 'full';
+  if (m === 1) return 'half-l';
+  if (m === 2) return 'half-r';
+  if (m === 3) return 'full';
+  return 'half-l';
+};
+---
+
+<div class={variant === 'plan' ? 'bg-paper py-10' : ''}>
+  <div class="grid gap-3 md:gap-5 md:grid-cols-2">
+    {images.map((img, i) => {
+      const l = layout(i);
+      const span = l === 'full' ? 'md:col-span-2' : '';
+      const ratio = variant === 'plan' ? 'aspect-[4/3] bg-white' : (l === 'full' ? 'aspect-[16/9]' : 'aspect-[4/5]');
+      const w = l === 'full' ? 2000 : 1200;
+      return (
+        <figure class={span}>
+          <div class={`${ratio} overflow-hidden`}>
+            <img
+              src={imageSrc(img, w)}
+              alt={localized(img.alt, lang) || ''}
+              loading="lazy"
+              decoding="async"
+              class={variant === 'plan' ? 'w-full h-full object-contain p-6 md:p-10' : 'w-full h-full object-cover'}
+            />
+          </div>
+          {img.caption && localized(img.caption, lang) && (
+            <figcaption class="mt-2 text-xs text-muted">{localized(img.caption, lang)}</figcaption>
+          )}
+        </figure>
+      );
+    })}
+  </div>
+</div>

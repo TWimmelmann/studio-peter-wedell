@@ -1,0 +1,65 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/fraunces';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-paper text-ink font-sans;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  ::selection {
+    background: #1A1A1A;
+    color: #F5F3EE;
+  }
+
+  a {
+    @apply transition-colors;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-serif font-normal;
+  }
+
+  img {
+    @apply block;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto px-6 md:px-10 lg:px-14;
+    max-width: 1600px;
+  }
+
+  .link-underline {
+    @apply relative;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    background-size: 100% 1px;
+    transition: background-size 300ms ease;
+  }
+
+  .link-underline:hover {
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+  }
+
+  .hairline {
+    @apply border-t border-line;
+  }
+}
