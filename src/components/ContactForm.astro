@@ -1,0 +1,107 @@
+---
+import { getLangFromUrl, useTranslations } from '@i18n/utils';
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+---
+
+<form
+  id="contact-form"
+  class="space-y-6 max-w-prose-narrow"
+  method="POST"
+  action="/api/contact"
+  novalidate
+>
+  <input type="hidden" name="lang" value={lang} />
+  <input type="text" name="company" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+  <div>
+    <label for="name" class="block text-xs uppercase tracking-widest text-muted mb-2">
+      {t('contact.form.name')}
+    </label>
+    <input
+      id="name"
+      name="name"
+      type="text"
+      required
+      class="w-full bg-transparent border-b border-line py-2 focus:outline-none focus:border-ink"
+    />
+  </div>
+  <div>
+    <label for="email" class="block text-xs uppercase tracking-widest text-muted mb-2">
+      {t('contact.form.email')}
+    </label>
+    <input
+      id="email"
+      name="email"
+      type="email"
+      required
+      class="w-full bg-transparent border-b border-line py-2 focus:outline-none focus:border-ink"
+    />
+  </div>
+  <div>
+    <label for="subject" class="block text-xs uppercase tracking-widest text-muted mb-2">
+      {t('contact.form.subject')}
+    </label>
+    <input
+      id="subject"
+      name="subject"
+      type="text"
+      class="w-full bg-transparent border-b border-line py-2 focus:outline-none focus:border-ink"
+    />
+  </div>
+  <div>
+    <label for="message" class="block text-xs uppercase tracking-widest text-muted mb-2">
+      {t('contact.form.message')}
+    </label>
+    <textarea
+      id="message"
+      name="message"
+      rows="5"
+      required
+      class="w-full bg-transparent border-b border-line py-2 focus:outline-none focus:border-ink resize-none"
+    ></textarea>
+  </div>
+  <div class="pt-2 flex items-center gap-4">
+    <button
+      type="submit"
+      class="border border-ink px-6 py-3 text-sm tracking-wide hover:bg-ink hover:text-paper transition-colors"
+    >
+      <span data-label-default>{t('contact.form.submit')}</span>
+      <span data-label-sending class="hidden">{t('contact.form.sending')}</span>
+    </button>
+    <p data-status class="text-sm text-muted" aria-live="polite"></p>
+  </div>
+</form>
+
+<script is:inline define:vars={{ ok: t('contact.form.success'), err: t('contact.form.error') }}>
+  const form = document.getElementById('contact-form');
+  if (form) {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = form.querySelector('[data-status]');
+      const labelDefault = form.querySelector('[data-label-default]');
+      const labelSending = form.querySelector('[data-label-sending]');
+      const button = form.querySelector('button[type="submit"]');
+      labelDefault?.classList.add('hidden');
+      labelSending?.classList.remove('hidden');
+      button?.setAttribute('disabled', 'true');
+      status.textContent = '';
+      try {
+        const data = new FormData(form);
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          body: data,
+        });
+        if (!res.ok) throw new Error('Request failed');
+        form.reset();
+        status.textContent = ok;
+      } catch (_) {
+        status.textContent = err;
+      } finally {
+        labelDefault?.classList.remove('hidden');
+        labelSending?.classList.add('hidden');
+        button?.removeAttribute('disabled');
+      }
+    });
+  }
+</script>

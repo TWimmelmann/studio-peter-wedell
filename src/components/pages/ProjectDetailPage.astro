@@ -1,0 +1,123 @@
+---
+import Layout from '@layouts/Layout.astro';
+import ProjectGallery from '@components/ProjectGallery.astro';
+import { getProjectBySlug, getAllProjects } from '@lib/content';
+import { getLangFromUrl, useTranslations, localizedPath } from '@i18n/utils';
+import { imageSrc, localized } from '@lib/image';
+import { toHTML } from '@portabletext/to-html';
+
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const lang = getLangFromUrl(Astro.url);
+const t = useTranslations(lang);
+const project = await getProjectBySlug(slug);
+
+if (!project) {
+  return Astro.redirect(localizedPath(lang, '/projects'));
+}
+
+const allProjects = await getAllProjects();
+const idx = allProjects.findIndex((p) => p.slug.current === slug);
+const next = allProjects[(idx + 1) % allProjects.length];
+
+const title = localized(project.title, lang);
+const descBlocks = (project.description as any)?.[lang] ?? (project.description as any)?.da ?? [];
+const descHtml = Array.isArray(descBlocks) && descBlocks.length ? toHTML(descBlocks) : '';
+const heroSrc = imageSrc(project.cover, 2400, 1350);
+---
+
+<Layout title={title} description={localized(project.shortDescription, lang)}>
+  <article>
+    <div class="w-full">
+      <img
+        src={heroSrc}
+        alt={localized(project.cover?.alt, lang) || title}
+        class="w-full h-[60vh] md:h-[80vh] object-cover"
+        fetchpriority="high"
+      />
+    </div>
+
+    <header class="container-x pt-12 md:pt-20 pb-10 md:pb-16 grid md:grid-cols-12 gap-10">
+      <div class="md:col-span-7">
+        <h1 class="font-serif text-h1">{title}</h1>
+        {project.shortDescription && (
+          <p class="mt-6 text-lede text-muted">{localized(project.shortDescription, lang)}</p>
+        )}
+      </div>
+      <dl class="md:col-span-4 md:col-start-9 text-sm grid grid-cols-2 gap-y-3 self-start">
+        {project.year && (
+          <>
+            <dt class="text-muted uppercase tracking-widest text-xs">{t('project.year')}</dt>
+            <dd>{project.year}</dd>
+          </>
+        )}
+        {project.location && (
+          <>
+            <dt class="text-muted uppercase tracking-widest text-xs">{t('project.location')}</dt>
+            <dd>{project.location}</dd>
+          </>
+        )}
+        {project.type && (
+          <>
+            <dt class="text-muted uppercase tracking-widest text-xs">{t('project.type')}</dt>
+            <dd>{t(`projects.filter.${project.type}` as any)}</dd>
+          </>
+        )}
+        {project.area && (
+          <>
+            <dt class="text-muted uppercase tracking-widest text-xs">{t('project.area')}</dt>
+            <dd>{project.area}</dd>
+          </>
+        )}
+        {project.photographer && (
+          <>
+            <dt class="text-muted uppercase tracking-widest text-xs">{t('project.photographer')}</dt>
+            <dd>{project.photographer}</dd>
+          </>
+        )}
+      </dl>
+    </header>
+
+    {descHtml && (
+      <section class="container-x pb-16">
+        <div class="max-w-prose-narrow text-base md:text-lg leading-relaxed prose-content" set:html={descHtml}></div>
+      </section>
+    )}
+
+    {project.gallery && project.gallery.length > 0 && (
+      <section class="container-x pb-16">
+        <ProjectGallery images={project.gallery} variant="photo" />
+      </section>
+    )}
+
+    {project.plans && project.plans.length > 0 && (
+      <section class="container-x pb-16">
+        <h2 class="font-serif text-h2 mb-8">{t('project.plans')}</h2>
+        <ProjectGallery images={project.plans} variant="plan" />
+      </section>
+    )}
+
+    {next && (
+      <section class="container-x pb-24">
+        <div class="hairline mb-8"></div>
+        <a
+          href={localizedPath(lang, `/projects/${next.slug.current}`)}
+          class="flex items-baseline justify-between gap-6 group"
+        >
+          <span class="text-xs uppercase tracking-widest text-muted">{t('project.next')}</span>
+          <span class="font-serif text-h2 link-underline">{localized(next.title, lang)} →</span>
+        </a>
+      </section>
+    )}
+  </article>
+</Layout>
+
+<style>
+  .prose-content :global(p) { margin-bottom: 1em; }
+  .prose-content :global(h2) { font-family: 'Fraunces Variable', Georgia, serif; font-size: 1.75rem; margin: 1.5em 0 0.5em; }
+  .prose-content :global(h3) { font-family: 'Fraunces Variable', Georgia, serif; font-size: 1.4rem; margin: 1.25em 0 0.4em; }
+  .prose-content :global(a) { text-decoration: underline; }
+</style>
