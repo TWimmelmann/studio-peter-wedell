@@ -34,4 +34,4 @@ jobs:
           SANITY_STUDIO_DATASET: production
           SANITY_STUDIO_HOSTNAME: ${{ secrets.SANITY_STUDIO_HOSTNAME }}
           SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
-        run: npx --yes sanity@latest deploy
+        run: npx sanity deploy
