@@ -1,6 +1,5 @@
 import { defineConfig } from 'astro/config';
 import tailwind from '@astrojs/tailwind';
-import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel/serverless';
 
 // https://astro.build/config
@@ -11,7 +10,7 @@ export default defineConfig({
     imageService: true,
     webAnalytics: { enabled: false },
   }),
-  integrations: [tailwind({ applyBaseStyles: false }), sitemap()],
+  integrations: [tailwind({ applyBaseStyles: false })],
   i18n: {
     defaultLocale: 'da',
     locales: ['da', 'en'],
