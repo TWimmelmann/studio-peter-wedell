@@ -5,7 +5,7 @@ import vercel from '@astrojs/vercel';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://example.com',
-  output: 'hybrid',
+  output: 'server',
   adapter: vercel({
     imageService: true,
     webAnalytics: { enabled: false },
