@@ -125,20 +125,6 @@ export default defineType({
       },
     }),
     defineField({
-      name: 'status',
-      title: 'Publication status',
-      type: 'string',
-      group: 'meta',
-      initialValue: 'draft',
-      options: {
-        list: [
-          { title: 'Draft', value: 'draft' },
-          { title: 'Published', value: 'published' },
-        ],
-        layout: 'radio',
-      },
-    }),
-    defineField({
       name: 'featured',
       title: 'Featured on home page',
       type: 'boolean',
@@ -174,12 +160,11 @@ export default defineType({
       year: 'year',
       location: 'location',
       media: 'cover',
-      status: 'status',
     },
-    prepare({ titleDa, titleEn, year, location, media, status }) {
+    prepare({ titleDa, titleEn, year, location, media }) {
       return {
         title: titleDa || titleEn || 'Untitled',
-        subtitle: [year, location, status === 'draft' ? '· Draft' : ''].filter(Boolean).join(' · '),
+        subtitle: [year, location].filter(Boolean).join(' · '),
         media,
       };
     },

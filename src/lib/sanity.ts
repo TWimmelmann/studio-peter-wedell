@@ -48,7 +48,6 @@ export type Project = {
   location?: string;
   area?: string;
   type?: 'residential' | 'interior' | 'renovation';
-  status?: 'draft' | 'published';
   featured?: boolean;
   order?: number;
   cover: SanityImage;
@@ -59,7 +58,7 @@ export type Project = {
 };
 
 export const projectListQuery = `
-  *[_type == "project" && status == "published"] | order(order asc, year desc) {
+  *[_type == "project"] | order(order asc, year desc) {
     _id, slug, title, shortDescription, year, location, type, featured, order,
     cover { ..., asset-> }
   }
@@ -75,7 +74,7 @@ export const projectBySlugQuery = `
 `;
 
 export const featuredProjectsQuery = `
-  *[_type == "project" && status == "published" && featured == true] | order(order asc, year desc) [0...6] {
+  *[_type == "project" && featured == true] | order(order asc, year desc) [0...6] {
     _id, slug, title, shortDescription, year, location, type,
     cover { ..., asset-> }
   }
