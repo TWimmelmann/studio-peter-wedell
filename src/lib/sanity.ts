@@ -32,7 +32,13 @@ export type LocalizedRichText = { da?: unknown[]; en?: unknown[] };
 
 export type SanityImage = {
   _key?: string;
-  asset: { _ref: string; _type: 'reference' };
+  asset: {
+    _ref?: string;
+    _type?: 'reference' | 'sanity.imageAsset';
+    metadata?: {
+      dimensions?: { width: number; height: number; aspectRatio: number };
+    };
+  };
   alt?: LocalizedString;
   caption?: LocalizedString;
   hotspot?: { x: number; y: number };

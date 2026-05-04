@@ -6,33 +6,61 @@ import type { SanityImage } from '@lib/sanity';
 interface Props {
   images: SanityImage[];
   variant?: 'photo' | 'plan';
+  startIndex?: number;
 }
 
-const { images, variant = 'photo' } = Astro.props;
+const { images, variant = 'photo', startIndex = 0 } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
+
+const aspectOf = (img: SanityImage): number =>
+  img.asset?.metadata?.dimensions?.aspectRatio || 3 / 2;
+
+// Group into rows. Plans: always 2 per row. Photos: alternate 2,3,2,3 but
+// keep the row tight if a row would be all-portrait or all-landscape.
+type Row = { items: SanityImage[]; baseIdx: number };
+const rows: Row[] = [];
+{
+  let i = 0;
+  let rowIdx = 0;
+  while (i < images.length) {
+    let size: number;
+    if (variant === 'plan') {
+      size = 2;
+    } else {
+      size = rowIdx % 2 === 0 ? 2 : 3;
+    }
+    if (images.length - i < size) size = images.length - i;
+    rows.push({ items: images.slice(i, i + size), baseIdx: i });
+    i += size;
+    rowIdx++;
+  }
+}
 ---
 
 <div class={variant === 'plan' ? 'bg-paper py-10' : ''}>
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-1 md:gap-2">
-    {images.map((img) => {
-      const ratio = variant === 'plan' ? 'aspect-[4/3] bg-white' : 'aspect-video';
-      const w = 1800;
-      return (
-        <figure>
-          <div class={`${ratio} overflow-hidden`}>
-            <img
-              src={imageSrc(img, w)}
-              alt={localized(img.alt, lang) || ''}
-              loading="lazy"
-              decoding="async"
-              class={variant === 'plan' ? 'w-full h-full object-contain p-6 md:p-10' : 'w-full h-full object-cover object-center'}
-            />
-          </div>
-          {img.caption && localized(img.caption, lang) && (
-            <figcaption class="mt-2 text-xs text-muted">{localized(img.caption, lang)}</figcaption>
-          )}
-        </figure>
-      );
-    })}
+  <div class="flex flex-col gap-1 md:gap-2">
+    {rows.map((row) => (
+      <div class="flex gap-1 md:gap-2 items-stretch">
+        {row.items.map((img, j) => {
+          const ar = aspectOf(img);
+          const targetW = Math.min(2400, Math.max(900, Math.round(2400 / row.items.length)));
+          return (
+            <figure style={`flex: ${ar} 1 0; min-width: 0;`}>
+              <img
+                src={imageSrc(img, targetW)}
+                alt={localized(img.alt, lang) || ''}
+                loading={startIndex + row.baseIdx + j < 4 ? 'eager' : 'lazy'}
+                decoding="async"
+                style={`aspect-ratio: ${ar}; width: 100%; height: auto;`}
+                class={variant === 'plan' ? 'block bg-white' : 'block'}
+              />
+              {img.caption && localized(img.caption, lang) && (
+                <figcaption class="mt-2 px-2 text-xs text-muted">{localized(img.caption, lang)}</figcaption>
+              )}
+            </figure>
+          );
+        })}
+      </div>
+    ))}
   </div>
 </div>

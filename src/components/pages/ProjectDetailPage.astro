@@ -26,16 +26,22 @@ const next = allProjects[(idx + 1) % allProjects.length];
 const title = localized(project.title, lang);
 const descBlocks = (project.description as any)?.[lang] ?? (project.description as any)?.da ?? [];
 const descHtml = Array.isArray(descBlocks) && descBlocks.length ? toHTML(descBlocks) : '';
-const heroSrc = imageSrc(project.cover, 3200);
+const heroSrc = imageSrc(project.cover, 2400);
+
+const GALLERY_LIMIT = 20;
+const galleryAll = project.gallery ?? [];
+const galleryPrimary = galleryAll.slice(0, GALLERY_LIMIT);
+const galleryRest = galleryAll.slice(GALLERY_LIMIT);
+const hasMore = galleryRest.length > 0;
 ---
 
 <Layout title={title} description={localized(project.shortDescription, lang)}>
   <article>
-    <div class="w-full">
+    <div class="container-x pt-6 md:pt-10">
       <img
         src={heroSrc}
         alt={localized(project.cover?.alt, lang) || title}
-        class="w-full h-[70vh] object-cover object-center"
+        class="block mx-auto w-auto h-auto max-w-full max-h-[60vh]"
         fetchpriority="high"
       />
     </div>
@@ -87,9 +93,49 @@ const heroSrc = imageSrc(project.cover, 3200);
       </section>
     )}
 
-    {project.gallery && project.gallery.length > 0 && (
-      <section class="pb-16">
-        <ProjectGallery images={project.gallery} variant="photo" />
+    {galleryPrimary.length > 0 && (
+      <section class="pb-12">
+        <ProjectGallery images={galleryPrimary} variant="photo" />
+      </section>
+    )}
+
+    {hasMore && (
+      <section class="container-x pb-16">
+        <div class="flex justify-center">
+          <button
+            type="button"
+            id="gallery-see-more"
+            data-label-more={t('project.seeMore')}
+            data-label-less={t('project.seeLess')}
+            aria-expanded="false"
+            aria-controls="gallery-index"
+            class="text-xs uppercase tracking-widest text-ink border-b border-ink pb-1 hover:opacity-60 transition-opacity"
+          >
+            {t('project.seeMore')} ({galleryRest.length})
+          </button>
+        </div>
+
+        <div id="gallery-index" hidden class="mt-12">
+          <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 xl:grid-cols-12 gap-2">
+            {galleryRest.map((img, i) => {
+              const num = String(GALLERY_LIMIT + i + 1).padStart(2, '0');
+              return (
+                <figure>
+                  <div class="aspect-[3/4] overflow-hidden bg-paper">
+                    <img
+                      src={imageSrc(img, 600)}
+                      alt={localized(img.alt, lang) || ''}
+                      loading="lazy"
+                      decoding="async"
+                      class="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                  <figcaption class="mt-1 text-[10px] tracking-widest text-muted text-center">{num}</figcaption>
+                </figure>
+              );
+            })}
+          </div>
+        </div>
       </section>
     )}
 
@@ -121,3 +167,25 @@ const heroSrc = imageSrc(project.cover, 3200);
   .prose-content :global(h3) { font-family: 'Fraunces Variable', Georgia, serif; font-size: 1.4rem; margin: 1.25em 0 0.4em; }
   .prose-content :global(a) { text-decoration: underline; }
 </style>
+
+<script>
+  const btn = document.getElementById('gallery-see-more');
+  const target = document.getElementById('gallery-index');
+  if (btn && target) {
+    const more = btn.getAttribute('data-label-more') || 'See more';
+    const less = btn.getAttribute('data-label-less') || 'Show fewer';
+    const countSuffix = btn.textContent?.match(/\(\d+\)/)?.[0] ?? '';
+    btn.addEventListener('click', () => {
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      if (expanded) {
+        target.setAttribute('hidden', '');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.textContent = countSuffix ? `${more} ${countSuffix}` : more;
+      } else {
+        target.removeAttribute('hidden');
+        btn.setAttribute('aria-expanded', 'true');
+        btn.textContent = less;
+      }
+    });
+  }
+</script>
