@@ -3,7 +3,7 @@ import { isSanityConfigured, urlFor, type SanityImage } from './sanity';
 export function imageSrc(image: SanityImage | undefined | null, width: number, height?: number): string {
   if (!image) return placeholderSvg(width, height ?? Math.round(width * 0.75));
   if (!isSanityConfigured) return placeholderSvg(width, height ?? Math.round(width * 0.75));
-  let b = urlFor(image).width(width).auto('format').fit('max');
+  let b = urlFor(image).width(width).auto('format').fit('max').quality(90);
   if (height) b = b.height(height);
   return b.url();
 }

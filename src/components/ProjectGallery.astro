@@ -15,8 +15,8 @@ const lang = getLangFromUrl(Astro.url);
 <div class={variant === 'plan' ? 'bg-paper py-10' : ''}>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-1 md:gap-2">
     {images.map((img) => {
-      const ratio = variant === 'plan' ? 'aspect-[4/3] bg-white' : 'aspect-[3/2]';
-      const w = 1400;
+      const ratio = variant === 'plan' ? 'aspect-[4/3] bg-white' : 'aspect-video';
+      const w = 1800;
       return (
         <figure>
           <div class={`${ratio} overflow-hidden`}>
