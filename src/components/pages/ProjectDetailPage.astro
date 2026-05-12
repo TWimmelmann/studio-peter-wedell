@@ -27,7 +27,6 @@ const title = localized(project.title, lang);
 const descBlocks = (project.description as any)?.[lang] ?? (project.description as any)?.da ?? [];
 const descHtml = Array.isArray(descBlocks) && descBlocks.length ? toHTML(descBlocks) : '';
 const heroSrc = imageSrc(project.cover, 2400);
-const heroAr = project.cover?.asset?.metadata?.dimensions?.aspectRatio || 3 / 2;
 
 const GALLERY_LIMIT = 20;
 const galleryAll = project.gallery ?? [];
@@ -53,19 +52,22 @@ const indexRows: IndexRow[] = [];
   }
 }
 
-// Width that matches the hero image: min(container width, 60vh * heroAR)
-const widthStyle = `max-width: min(100%, calc(60vh * ${heroAr})); margin-inline: auto;`;
+// Editorial content width used by the hero, gallery, index, and plans
+// so they share a consistent visual frame regardless of hero orientation.
+const widthStyle = `max-width: min(100%, 1200px); margin-inline: auto;`;
 ---
 
 <Layout title={title} description={localized(project.shortDescription, lang)}>
   <article>
     <div class="container-x pt-6 md:pt-10">
-      <img
-        src={heroSrc}
-        alt={localized(project.cover?.alt, lang) || title}
-        class="block mx-auto w-auto h-auto max-w-full max-h-[60vh]"
-        fetchpriority="high"
-      />
+      <div style={widthStyle}>
+        <img
+          src={heroSrc}
+          alt={localized(project.cover?.alt, lang) || title}
+          class="block mx-auto w-auto h-auto max-w-full max-h-[70vh]"
+          fetchpriority="high"
+        />
+      </div>
     </div>
 
     <header class="container-x pt-12 md:pt-20 pb-10 md:pb-16 grid md:grid-cols-12 gap-10">
