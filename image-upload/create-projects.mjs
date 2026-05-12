@@ -34,13 +34,22 @@ const folderNr = (name) => {
   return m ? parseInt(m[1], 10) : null
 }
 
+// Nr3–Nr8 already exist in Sanity under different slugs (kronprinsessegade,
+// brede, …) so they cannot be matched by auto-slug. Skip them by number.
+const ALREADY_IN_SANITY_NRS = new Set([3, 4, 5, 6, 7, 8])
+
 const imageDir = './billeder'
 const folders = fs.readdirSync(imageDir, { withFileTypes: true })
   .filter(e => e.isDirectory())
   .map(e => e.name)
   .filter(name => {
-    if (folderNr(name) === null) {
+    const nr = folderNr(name)
+    if (nr === null) {
       console.log(`⚠  Mappe uden Nr-prefix, springes over: ${name}`)
+      return false
+    }
+    if (ALREADY_IN_SANITY_NRS.has(nr)) {
+      console.log(`⏭  Springer over (findes allerede i Sanity): ${name}`)
       return false
     }
     return true
