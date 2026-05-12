@@ -27,12 +27,34 @@ const title = localized(project.title, lang);
 const descBlocks = (project.description as any)?.[lang] ?? (project.description as any)?.da ?? [];
 const descHtml = Array.isArray(descBlocks) && descBlocks.length ? toHTML(descBlocks) : '';
 const heroSrc = imageSrc(project.cover, 2400);
+const heroAr = project.cover?.asset?.metadata?.dimensions?.aspectRatio || 3 / 2;
 
 const GALLERY_LIMIT = 20;
 const galleryAll = project.gallery ?? [];
 const galleryPrimary = galleryAll.slice(0, GALLERY_LIMIT);
 const galleryRest = galleryAll.slice(GALLERY_LIMIT);
 const hasMore = galleryRest.length > 0;
+
+const aspectOf = (img: any): number =>
+  img?.asset?.metadata?.dimensions?.aspectRatio || 3 / 2;
+
+// Group index thumbnails into rows that alternate 2,3 like the main gallery
+type IndexRow = { items: typeof galleryRest; baseIdx: number };
+const indexRows: IndexRow[] = [];
+{
+  let i = 0;
+  let rowIdx = 0;
+  while (i < galleryRest.length) {
+    let size = rowIdx % 2 === 0 ? 4 : 5;
+    if (galleryRest.length - i < size) size = galleryRest.length - i;
+    indexRows.push({ items: galleryRest.slice(i, i + size), baseIdx: i });
+    i += size;
+    rowIdx++;
+  }
+}
+
+// Width that matches the hero image: min(container width, 60vh * heroAR)
+const widthStyle = `max-width: min(100%, calc(60vh * ${heroAr})); margin-inline: auto;`;
 ---
 
 <Layout title={title} description={localized(project.shortDescription, lang)}>
@@ -94,46 +116,65 @@ const hasMore = galleryRest.length > 0;
     )}
 
     {galleryPrimary.length > 0 && (
-      <section class="pb-12">
-        <ProjectGallery images={galleryPrimary} variant="photo" />
+      <section class="container-x pb-12">
+        <div style={widthStyle}>
+          <ProjectGallery images={galleryPrimary} variant="photo" />
+        </div>
       </section>
     )}
 
     {hasMore && (
       <section class="container-x pb-16">
-        <div class="flex justify-center">
-          <button
-            type="button"
-            id="gallery-see-more"
-            data-label-more={t('project.seeMore')}
-            data-label-less={t('project.seeLess')}
-            aria-expanded="false"
-            aria-controls="gallery-index"
-            class="text-xs uppercase tracking-widest text-ink border-b border-ink pb-1 hover:opacity-60 transition-opacity"
-          >
-            {t('project.seeMore')} ({galleryRest.length})
-          </button>
-        </div>
+        <div style={widthStyle}>
+          <div class="flex justify-center">
+            <button
+              type="button"
+              id="gallery-see-more"
+              data-label-more={t('project.seeMore')}
+              data-label-less={t('project.seeLess')}
+              aria-expanded="false"
+              aria-controls="gallery-index"
+              class="text-xs uppercase tracking-widest text-ink border-b border-ink pb-1 hover:opacity-60 transition-opacity"
+            >
+              {t('project.seeMore')} ({galleryRest.length})
+            </button>
+          </div>
 
-        <div id="gallery-index" hidden class="mt-12">
-          <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 xl:grid-cols-12 gap-2">
-            {galleryRest.map((img, i) => {
-              const num = String(GALLERY_LIMIT + i + 1).padStart(2, '0');
-              return (
-                <figure>
-                  <div class="aspect-[3/4] overflow-hidden bg-paper">
-                    <img
-                      src={imageSrc(img, 600)}
-                      alt={localized(img.alt, lang) || ''}
-                      loading="lazy"
-                      decoding="async"
-                      class="w-full h-full object-cover object-center"
-                    />
-                  </div>
-                  <figcaption class="mt-1 text-[10px] tracking-widest text-muted text-center">{num}</figcaption>
-                </figure>
-              );
-            })}
+          <div id="gallery-index" hidden class="mt-12">
+            <h2 class="font-serif text-h2 mb-6 text-center">{t('project.index')}</h2>
+            <div class="flex flex-col gap-1 md:gap-2">
+              {indexRows.map((row) => (
+                <div class="flex gap-1 md:gap-2 items-stretch">
+                  {row.items.map((img, j) => {
+                    const ar = aspectOf(img);
+                    const num = String(GALLERY_LIMIT + row.baseIdx + j + 1).padStart(2, '0');
+                    const fullSrc = imageSrc(img, 1800);
+                    const thumbSrc = imageSrc(img, 600);
+                    const altText = localized(img.alt, lang) || '';
+                    return (
+                      <button
+                        type="button"
+                        class="index-thumb block bg-paper p-0 m-0 border-0 cursor-zoom-in"
+                        style={`flex: ${ar} 1 0; min-width: 0;`}
+                        data-full={fullSrc}
+                        data-alt={altText}
+                        data-num={num}
+                        aria-label={`${t('project.index')} ${num}`}
+                      >
+                        <img
+                          src={thumbSrc}
+                          alt={altText}
+                          loading="lazy"
+                          decoding="async"
+                          style={`aspect-ratio: ${ar}; width: 100%; height: auto;`}
+                          class="block"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -141,8 +182,10 @@ const hasMore = galleryRest.length > 0;
 
     {project.plans && project.plans.length > 0 && (
       <section class="container-x pb-16">
-        <h2 class="font-serif text-h2 mb-8">{t('project.plans')}</h2>
-        <ProjectGallery images={project.plans} variant="plan" />
+        <div style={widthStyle}>
+          <h2 class="font-serif text-h2 mb-8">{t('project.plans')}</h2>
+          <ProjectGallery images={project.plans} variant="plan" />
+        </div>
       </section>
     )}
 
@@ -159,6 +202,28 @@ const hasMore = galleryRest.length > 0;
       </section>
     )}
   </article>
+
+  <div
+    id="index-lightbox"
+    hidden
+    class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-6"
+    role="dialog"
+    aria-modal="true"
+    aria-label={t('project.index')}
+  >
+    <button
+      type="button"
+      id="index-lightbox-close"
+      class="absolute top-4 right-4 text-white text-xs uppercase tracking-widest hover:opacity-60"
+      aria-label={t('project.closePreview')}
+    >
+      {t('project.closePreview')} ✕
+    </button>
+    <figure class="max-w-[90vw] max-h-[85vh] flex flex-col items-center gap-3">
+      <img id="index-lightbox-img" alt="" class="block max-w-full max-h-[80vh] w-auto h-auto" />
+      <figcaption id="index-lightbox-caption" class="text-white/80 text-xs uppercase tracking-widest"></figcaption>
+    </figure>
+  </div>
 </Layout>
 
 <style>
@@ -166,6 +231,9 @@ const hasMore = galleryRest.length > 0;
   .prose-content :global(h2) { font-family: 'Fraunces Variable', Georgia, serif; font-size: 1.75rem; margin: 1.5em 0 0.5em; }
   .prose-content :global(h3) { font-family: 'Fraunces Variable', Georgia, serif; font-size: 1.4rem; margin: 1.25em 0 0.4em; }
   .prose-content :global(a) { text-decoration: underline; }
+  .index-thumb { transition: opacity 200ms ease; }
+  .index-thumb:hover { opacity: 0.8; }
+  [hidden] { display: none !important; }
 </style>
 
 <script>
@@ -188,4 +256,42 @@ const hasMore = galleryRest.length > 0;
       }
     });
   }
+
+  const lightbox = document.getElementById('index-lightbox');
+  const lightboxImg = document.getElementById('index-lightbox-img') as HTMLImageElement | null;
+  const lightboxCaption = document.getElementById('index-lightbox-caption');
+  const lightboxClose = document.getElementById('index-lightbox-close');
+
+  const openLightbox = (src: string, alt: string, num: string) => {
+    if (!lightbox || !lightboxImg) return;
+    lightboxImg.src = src;
+    lightboxImg.alt = alt;
+    if (lightboxCaption) lightboxCaption.textContent = num;
+    lightbox.removeAttribute('hidden');
+    document.body.style.overflow = 'hidden';
+  };
+
+  const closeLightbox = () => {
+    if (!lightbox || !lightboxImg) return;
+    lightbox.setAttribute('hidden', '');
+    lightboxImg.src = '';
+    document.body.style.overflow = '';
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('.index-thumb').forEach((thumb) => {
+    thumb.addEventListener('click', () => {
+      const full = thumb.getAttribute('data-full') || '';
+      const alt = thumb.getAttribute('data-alt') || '';
+      const num = thumb.getAttribute('data-num') || '';
+      if (full) openLightbox(full, alt, num);
+    });
+  });
+
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && lightbox && !lightbox.hasAttribute('hidden')) closeLightbox();
+  });
 </script>
