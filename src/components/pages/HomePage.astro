@@ -1,8 +1,8 @@
 ---
 import Layout from '@layouts/Layout.astro';
-import ProjectCard from '@components/ProjectCard.astro';
 import { getFeaturedProjects } from '@lib/content';
 import { getLangFromUrl, useTranslations, localizedPath } from '@i18n/utils';
+import { imageSrc, localized } from '@lib/image';
 
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
@@ -15,19 +15,36 @@ const featured = await getFeaturedProjects();
     <p class="mt-8 text-lede text-muted max-w-prose-narrow">{t('home.intro.lede')}</p>
   </section>
 
-  <section class="container-x">
+  <section class="container-x pb-20 md:pb-28">
     <div class="hairline mb-10 md:mb-14"></div>
     <div class="flex items-baseline justify-between mb-8 md:mb-12">
       <h2 class="font-serif text-h2">{t('home.featured')}</h2>
       <a href={localizedPath(lang, '/projects')} class="text-sm link-underline">{t('home.viewAll')}</a>
     </div>
 
-    <div class="grid gap-10 md:gap-14 md:grid-cols-2">
-      {featured.map((p, i) => (
-        <div class={i === 0 ? 'md:col-span-2' : ''}>
-          <ProjectCard project={p} size={i === 0 ? 'lg' : 'md'} />
-        </div>
-      ))}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-14">
+      {featured.map((p) => {
+        const title = localized(p.title, lang);
+        const subtitle = localized(p.shortDescription, lang);
+        const href = localizedPath(lang, `/projects/${p.slug.current}`);
+        const src = imageSrc(p.cover, 1200, 800);
+        const alt = localized(p.cover?.alt, lang) || title;
+        return (
+          <a href={href} class="group block">
+            <div class="aspect-[3/2] overflow-hidden">
+              <img
+                src={src}
+                alt={alt}
+                loading="lazy"
+                decoding="async"
+                class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+              />
+            </div>
+            <h3 class="font-serif text-lg md:text-xl leading-tight mt-4">{title}</h3>
+            {subtitle && <p class="text-sm text-muted mt-1">{subtitle}</p>}
+          </a>
+        );
+      })}
     </div>
   </section>
 </Layout>

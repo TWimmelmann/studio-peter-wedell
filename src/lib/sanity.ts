@@ -80,8 +80,8 @@ export const projectBySlugQuery = `
 `;
 
 export const featuredProjectsQuery = `
-  *[_type == "project" && featured == true] | order(order asc, year desc) [0...6] {
-    _id, slug, title, shortDescription, year, location, type,
+  *[_type == "project" && featured == true] | order(order asc) {
+    _id, slug, title, shortDescription, order,
     cover { ..., asset-> }
   }
 `;
