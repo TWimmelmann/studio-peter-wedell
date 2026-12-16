@@ -10,133 +10,89 @@ let heroes = projects.filter((p) => p.featured && p.cover.ratio > 1.1);
 if (heroes.length === 0) heroes = projects.filter((p) => p.cover.ratio > 1.1).slice(0, 4);
 if (heroes.length === 0) heroes = projects.slice(0, 1);
 
-const firstParagraph = studio.bio?.split(/\n\s*\n/)[0]?.trim();
+const teaser = (p: (typeof projects)[number]) => {
+  if (p.intro) return p.intro;
+  const text = p.description
+    .flatMap((b: any) => (b.children ?? []).map((c: any) => c.text ?? ''))
+    .join(' ')
+    .trim();
+  if (!text) return '';
+  const first = text.split(/(?<=[.!?])\s/)[0];
+  return first.length > 180 ? first.slice(0, 177).trimEnd() + '…' : first;
+};
 
-// Editorial grid: two projects per row. Landscape covers get a wide column,
-// portrait covers a narrow one, and every other row is mirrored for rhythm.
-type Cell = { project: (typeof projects)[number]; col: string; offset: boolean };
-const rows: Cell[][] = [];
-for (let i = 0; i < projects.length; i += 2) {
-  const pair = projects.slice(i, i + 2);
-  const r = rows.length;
-  const width = (p: (typeof projects)[number]) => (p.cover.ratio > 1.1 ? 7 : 4);
-  if (pair.length === 1) {
-    const w = width(pair[0]);
-    const start = Math.round((12 - w) / 2) + 1;
-    rows.push([{ project: pair[0], col: `${start} / span ${w}`, offset: false }]);
-    continue;
-  }
-  let [wa, wb] = pair.map(width);
-  if (wa + wb > 11) [wa, wb] = [6, 5];
-  const mirrored = r % 2 === 1;
-  const aStart = mirrored ? 2 : 1;
-  const bEnd = mirrored ? 13 : 12;
-  rows.push([
-    { project: pair[0], col: `${aStart} / span ${wa}`, offset: false },
-    { project: pair[1], col: `${bEnd - wb} / span ${wb}`, offset: true },
-  ]);
-}
+// Grid of four columns: landscape covers take two columns, portraits one.
+// A landscape that no longer fits on the row is shown as a narrow tile instead.
+let used = 0;
+const tiles = projects.map((p) => {
+  if (used === 4) used = 0;
+  let span = p.cover.ratio > 1.1 ? 2 : 1;
+  if (used + span > 4) span = 1;
+  used += span;
+  return { p, span };
+});
+
+const firstParagraph = studio.bio?.split(/\n\s*\n/)[0]?.trim();
 ---
 
-<Base overlay image={imgUrl(heroes[0].cover, 1200)}>
+<Base hero image={imgUrl(heroes[0].cover, 1200)}>
   <section class="hero" aria-label="Udvalgte projekter">
-    <div class="hero__slides">
-      {heroes.map((p, i) => (
-        <a href={`/projekter/${p.slug}`} class:list={['hero__slide', { 'is-active': i === 0 }]} data-index={i} tabindex={i === 0 ? 0 : -1} aria-hidden={i === 0 ? undefined : 'true'}>
-          <Picture img={p.cover} sizes="100vw" eager={i === 0} cover alt={p.title} />
-        </a>
-      ))}
-    </div>
-    <div class="hero__shade" aria-hidden="true"></div>
-    <div class="hero__caption">
-      <p class="eyebrow">Udvalgt projekt</p>
-      <div class="hero__titles">
-        {heroes.map((p, i) => (
-          <a href={`/projekter/${p.slug}`} class:list={['hero__title', { 'is-active': i === 0 }]} data-index={i} tabindex={i === 0 ? 0 : -1}>
-            {p.title}
-          </a>
-        ))}
-      </div>
-    </div>
+    {heroes.map((p, i) => (
+      <a href={`/projekter/${p.slug}`} class:list={['hero__slide', { 'is-active': i === 0 }]} tabindex={i === 0 ? 0 : -1} aria-hidden={i === 0 ? undefined : 'true'}>
+        <Picture img={p.cover} sizes="100vw" eager={i === 0} cover alt={p.title} />
+        <span class="hero__text">
+          <span class="hero__title">{p.title}</span>
+          {teaser(p) && <span class="hero__teaser">{teaser(p)}</span>}
+        </span>
+      </a>
+    ))}
     {heroes.length > 1 && (
-      <div class="hero__dots" role="tablist" aria-label="Skift billede">
-        {heroes.map((p, i) => (
-          <button type="button" class:list={['hero__dot', { 'is-active': i === 0 }]} data-index={i} aria-label={p.title}>
-            <span>{pad(i + 1)}</span>
-          </button>
-        ))}
-      </div>
-    )}
-    <a href="#intro" class="hero__scroll" aria-label="Rul ned">↓</a>
-  </section>
-
-  <section id="intro" class="intro wrap">
-    <p class="eyebrow">Arkitekt · København</p>
-    <div>
-      <h1 class="intro__statement">
-        Arkitektur der forædler det eksisterende — <em>boliger med sjæl,</em> lys og godt håndværk.
-      </h1>
-      {firstParagraph && <p class="intro__text">{firstParagraph}</p>}
-      <a href="/om" class="link-arrow">Om studiet <span aria-hidden="true">→</span></a>
-    </div>
-  </section>
-
-  <section id="projekter" class="projects wrap" aria-labelledby="projekter-title">
-    <header class="section-head">
-      <h2 id="projekter-title" class="section-title">Projekter</h2>
-      <p class="section-count">{pad(projects.length)}</p>
-    </header>
-
-    <div class="pgrid">
-      {rows.map((row) => (
-        <div class="pgrid__row">
-          {row.map(({ project: p, col, offset }) => (
-            <a
-              href={`/projekter/${p.slug}`}
-              class:list={['pcard', { 'pcard--offset': offset }]}
-              style={`--col:${col}`}
-              data-reveal
-            >
-              <div class="pcard__media">
-                <Picture img={p.cover} sizes="(min-width: 900px) 55vw, 100vw" alt={p.title} />
-              </div>
-              <div class="pcard__meta">
-                <span class="pcard__num">{pad(p.number)}</span>
-                <span class="pcard__title">{p.title}</span>
-                <span class="pcard__more" aria-hidden="true">Se projekt →</span>
-              </div>
-            </a>
+      <>
+        <div class="hero__arrows">
+          <button type="button" data-step="-1" aria-label="Forrige">←</button>
+          <button type="button" data-step="1" aria-label="Næste">→</button>
+        </div>
+        <div class="hero__dots" aria-label="Billeder">
+          {heroes.map((p, i) => (
+            <button type="button" class:list={['hero__dot', { 'is-active': i === 0 }]} data-index={i} aria-label={p.title}></button>
           ))}
         </div>
-      ))}
-    </div>
+      </>
+    )}
   </section>
 
-  <section class="index wrap" aria-labelledby="index-title">
-    <header class="section-head">
-      <h2 id="index-title" class="section-title">Indeks</h2>
-    </header>
-    <ol class="index__list">
-      {projects.map((p) => (
-        <li>
-          <a href={`/projekter/${p.slug}`} class="index__row">
-            <span class="index__num">{pad(p.number)}</span>
-            <span class="index__title">{p.title}</span>
-            <span class="index__info">{[p.location, p.year].filter(Boolean).join(', ') || `${p.images.length + 1} billeder`}</span>
-            <span class="index__thumb" aria-hidden="true">
-              <Picture img={p.cover} sizes="240px" cover />
+  <section class="statement">
+    <p class="label">Studio Peter Wedell</p>
+    <p class="statement__text">
+      Arkitektur der forædler det eksisterende — boliger med sjæl, lys og godt håndværk.
+    </p>
+    {firstParagraph && <p class="statement__small">{firstParagraph}</p>}
+    <a href="/om" class="more">Om studiet</a>
+  </section>
+
+  <section id="projekter" class="work" aria-labelledby="work-title">
+    <h2 id="work-title" class="heading">Projekter</h2>
+    <div class="work__grid">
+      {tiles.map(({ p, span }) => (
+        <article class:list={['tile', { 'tile--wide': span === 2 }]} data-reveal>
+          <a href={`/projekter/${p.slug}`} class="tile__link">
+            <span class="tile__media">
+              <Picture img={p.cover} sizes={span === 2 ? '(min-width: 1000px) 45vw, 90vw' : '(min-width: 1000px) 23vw, 45vw'} cover alt={p.title} />
+              <span class="tile__view" aria-hidden="true">Se projekt</span>
             </span>
+            <h3 class="tile__title">{p.title}</h3>
+            <p class="tile__meta">
+              {[p.location, p.year].filter(Boolean).join(' · ') || `${pad(p.number)} — ${p.images.length + 1} billeder`}
+            </p>
           </a>
-        </li>
+        </article>
       ))}
-    </ol>
+    </div>
   </section>
 </Base>
 
 <script>
-  // Hero crossfade
   const slides = [...document.querySelectorAll<HTMLElement>('.hero__slide')];
-  const titles = [...document.querySelectorAll<HTMLElement>('.hero__title')];
   const dots = [...document.querySelectorAll<HTMLButtonElement>('.hero__dot')];
   let current = 0;
   let timer: number | undefined;
@@ -144,36 +100,34 @@ for (let i = 0; i < projects.length; i += 2) {
 
   function show(i: number) {
     current = (i + slides.length) % slides.length;
-    for (const list of [slides, titles, dots]) {
-      list.forEach((el, j) => {
-        el.classList.toggle('is-active', j === current);
-        if (list !== dots) {
-          el.tabIndex = j === current ? 0 : -1;
-          if (j === current) el.removeAttribute('aria-hidden');
-          else el.setAttribute('aria-hidden', 'true');
-        }
-      });
-    }
+    slides.forEach((el, j) => {
+      const on = j === current;
+      el.classList.toggle('is-active', on);
+      el.tabIndex = on ? 0 : -1;
+      if (on) el.removeAttribute('aria-hidden');
+      else el.setAttribute('aria-hidden', 'true');
+    });
+    dots.forEach((d, j) => d.classList.toggle('is-active', j === current));
   }
   function start() {
     if (reduce || slides.length < 2) return;
     window.clearInterval(timer);
-    timer = window.setInterval(() => show(current + 1), 6500);
+    timer = window.setInterval(() => show(current + 1), 6000);
   }
   dots.forEach((d) => d.addEventListener('click', () => { show(Number(d.dataset.index)); start(); }));
+  document.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+    b.addEventListener('click', () => { show(current + Number(b.dataset.step)); start(); }),
+  );
   document.addEventListener('visibilitychange', () => (document.hidden ? window.clearInterval(timer) : start()));
   start();
-</script>
 
-<script>
-  // Fade project cards in as they scroll into view
   const items = document.querySelectorAll('[data-reveal]');
-  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if ('IntersectionObserver' in window && !reduce) {
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => {
         if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); }
       }),
-      { rootMargin: '0px 0px -8% 0px' },
+      { rootMargin: '0px 0px -6% 0px' },
     );
     items.forEach((el) => { el.classList.add('will-reveal'); io.observe(el); });
   }

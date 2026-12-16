@@ -6,7 +6,7 @@ import { toHTML } from '@portabletext/to-html';
 
 const { slug = '' } = Astro.params;
 const projects = await getProjects();
-let index = projects.findIndex((p) => p.slug === slug);
+const index = projects.findIndex((p) => p.slug === slug);
 
 if (index === -1) {
   // Old links used Sanity's own slug (e.g. "Prinsesse Alexandrines Alle").
@@ -17,7 +17,11 @@ if (index === -1) {
 }
 
 const project = projects[index];
+const prev = projects[(index - 1 + projects.length) % projects.length];
 const next = projects[(index + 1) % projects.length];
+
+// How many gallery pictures show before "Se mere".
+const VISIBLE = 15;
 
 // Description: skip empty paragraphs left over from the editor.
 const blocks = project.description.filter(
@@ -25,109 +29,129 @@ const blocks = project.description.filter(
 );
 const descriptionHtml = blocks.length ? toHTML(blocks) : '';
 
+const typeLabel = project.type ? TYPE_LABELS[project.type] ?? project.type : undefined;
+const tags = [typeLabel, project.location].filter(Boolean) as string[];
+const totalImages = project.images.length + 1;
+
 const facts = [
-  ['År', project.year],
+  ['Arkitekt', 'Studio Peter Wedell'],
   ['Sted', project.location],
+  ['År', project.year],
   ['Areal', project.area],
-  ['Type', project.type ? TYPE_LABELS[project.type] ?? project.type : undefined],
-  ['Foto', project.photographer],
+  ['Kategori', typeLabel],
+  ['Fotografi', project.photographer],
+  ['Billeder', String(totalImages)],
 ].filter(([, v]) => v) as [string, string | number][];
 
-// Lightbox order: cover, gallery, plans.
-const all: Img[] = [project.cover, ...project.images, ...project.plans];
-const lbIndex = (img: Img) => all.indexOf(img);
-
-// Gallery rhythm: landscapes alternate between full width and side-by-side pairs;
-// portraits are paired so both sit at the same height; a lone portrait sits narrow.
-type Row = { kind: 'full' | 'pair' | 'single'; images: Img[]; side?: 'left' | 'right' };
-const rows: Row[] = [];
-const isWide = (img: Img) => img.ratio > 1.1;
-const imgs = project.images;
-let lastFull = false;
-let singles = 0;
-for (let i = 0; i < imgs.length; ) {
-  const a = imgs[i];
-  const b = imgs[i + 1];
-  if (isWide(a)) {
-    if (lastFull && b && isWide(b)) {
-      rows.push({ kind: 'pair', images: [a, b] });
-      i += 2;
-      lastFull = false;
-    } else {
-      rows.push({ kind: 'full', images: [a] });
-      i += 1;
-      lastFull = true;
-    }
-  } else if (b && !isWide(b)) {
-    rows.push({ kind: 'pair', images: [a, b] });
-    i += 2;
-    lastFull = false;
-  } else {
-    rows.push({ kind: 'single', images: [a], side: singles++ % 2 === 0 ? 'right' : 'left' });
-    i += 1;
-    lastFull = false;
-  }
+// When there is a text, the first portrait of the house sits in a column beside it.
+const images = [...project.images];
+let sideImage: Img | undefined;
+if (descriptionHtml) {
+  const k = images.findIndex((i) => i.ratio < 0.9 && !i.garden);
+  if (k !== -1 && k < VISIBLE) sideImage = images.splice(k, 1)[0];
 }
 
-const coverIsWide = isWide(project.cover);
-const total = projects.length;
+// Lightbox order: cover, side image, gallery, plans — the same as the index.
+const all: Img[] = [project.cover, ...(sideImage ? [sideImage] : []), ...images, ...project.plans];
+const lb = (img: Img) => all.indexOf(img);
+
+// Gallery rows: pictures in a row share one height. Portraits go three to a row,
+// landscapes two; now and then a landscape gets the full width for a pause.
+type Row = { images: Img[]; full: boolean };
+function buildRows(list: Img[]): Row[] {
+  const rows: Row[] = [];
+  let sinceFull = 2;
+  let i = 0;
+  while (i < list.length) {
+    const a = list[i];
+    if (a.ratio > 1.25 && sinceFull >= 3) {
+      rows.push({ images: [a], full: true });
+      sinceFull = 0;
+      i++;
+      continue;
+    }
+    const row: Img[] = [];
+    let sum = 0;
+    while (i < list.length && row.length < 3 && sum < 2) {
+      row.push(list[i]);
+      sum += list[i].ratio;
+      i++;
+    }
+    rows.push({ images: row, full: false });
+    sinceFull++;
+  }
+  // Avoid a lonely portrait at the end: join it to the row before.
+  const last = rows[rows.length - 1];
+  const before = rows[rows.length - 2];
+  if (last && before && !before.full && last.images.length === 1 && last.images[0].ratio < 1 && before.images.length < 3) {
+    before.images.push(...last.images);
+    rows.pop();
+  }
+  return rows;
+}
+
+// Show about 15 pictures, cut at the end of a row so no row is left half empty.
+// The rest wait behind "Se mere" (unless only one or two would be left).
+const shownCount = VISIBLE - (sideImage ? 1 : 0);
+const allRows = buildRows(images);
+let firstRows: Row[] = [];
+let shown = 0;
+for (const row of allRows) {
+  if (shown >= shownCount) break;
+  firstRows.push(row);
+  shown += row.images.length;
+}
+let moreRows = allRows.slice(firstRows.length);
+if (images.length - shown <= 2) {
+  firstRows = allRows;
+  moreRows = [];
+}
+const moreImages = moreRows.flatMap((r) => r.images);
+const sizesFor = (row: Row) => (row.full ? '90vw' : `(min-width: 800px) ${Math.round(90 / row.images.length)}vw, 90vw`);
 ---
 
-<Base
-  title={project.title}
-  description={project.intro || `${project.title} — et projekt af Studio Peter Wedell.`}
-  image={imgUrl(project.cover, 1200)}
->
+<Base hero title={project.title} description={project.intro || `${project.title} — et projekt af Studio Peter Wedell.`} image={imgUrl(project.cover, 1200)}>
   <article class="project">
-    <header class="project__head wrap">
-      <nav class="project__crumbs" aria-label="Brødkrumme">
-        <a href="/#projekter">← Alle projekter</a>
-        <span>{pad(project.number)} / {pad(total)}</span>
-      </nav>
-      <h1 class="project__title">{project.title}</h1>
-      {project.intro && <p class="project__intro">{project.intro}</p>}
+    <header class="phero">
+      <button type="button" class="phero__img zoom" data-lb={0} aria-label="Vis forsidebilledet i fuld skærm">
+        <Picture img={project.cover} sizes="100vw" eager cover alt={project.cover.alt || project.title} />
+      </button>
+      <div class="phero__text">
+        <h1 class="phero__title">{project.title}</h1>
+        {tags.length > 0 && <p class="phero__tags">{tags.join('  ·  ')}</p>}
+      </div>
+      {project.intro && <p class="phero__intro">{project.intro}</p>}
     </header>
 
-    <figure class:list={['project__cover', coverIsWide ? 'project__cover--wide' : 'project__cover--tall']}>
-      <button type="button" class="zoom" data-lb={0} aria-label="Vis billede i fuld skærm">
-        <Picture img={project.cover} sizes={coverIsWide ? '100vw' : '(min-width: 900px) 60vw, 100vw'} eager alt={project.cover.alt || project.title} />
-      </button>
-    </figure>
-
-    {(descriptionHtml || facts.length > 0) && (
-      <section class="project__about wrap">
-        <p class="eyebrow">Om projektet</p>
-        <div>
-          {descriptionHtml && <div class="prose" set:html={descriptionHtml} />}
-          {facts.length > 0 && (
-            <dl class="facts">
-              {facts.map(([k, v]) => (
-                <div><dt>{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
-          )}
-          {project.credits && <p class="credits">{project.credits}</p>}
-        </div>
+    {descriptionHtml ? (
+      <section class="pinfo">
+        <dl class="facts">
+          {facts.map(([k, v]) => (<div><dt>{k}</dt><dd>{v}</dd></div>))}
+        </dl>
+        <div class="pinfo__text body-text" set:html={descriptionHtml} />
+        {sideImage && (
+          <div class="pinfo__side">
+            <button type="button" class="zoom" data-lb={lb(sideImage)} aria-label="Vis billede i fuld skærm">
+              <Picture img={sideImage} sizes="(min-width: 1000px) 22vw, 90vw" alt={sideImage.alt || project.title} />
+            </button>
+          </div>
+        )}
+      </section>
+    ) : (
+      <section class="pinfo pinfo--short">
+        <dl class="facts facts--row">
+          {facts.map(([k, v]) => (<div><dt>{k}</dt><dd>{v}</dd></div>))}
+        </dl>
       </section>
     )}
 
-    {rows.length > 0 && (
-      <section class="gallery wrap" aria-label="Billeder">
-        {rows.map((row) => (
-          <div class:list={['gallery__row', `gallery__row--${row.kind}`, row.side && `gallery__row--${row.side}`]}>
+    {firstRows.length > 0 && (
+      <section class="gallery" aria-label="Billeder">
+        {firstRows.map((row) => (
+          <div class:list={['gallery__row', { 'gallery__row--full': row.full }]}>
             {row.images.map((img) => (
-              <button
-                type="button"
-                class="zoom gallery__item"
-                style={`--r:${img.ratio.toFixed(4)}`}
-                data-lb={lbIndex(img)}
-                aria-label="Vis billede i fuld skærm"
-              >
-                <Picture
-                  img={img}
-                  sizes={row.kind === 'full' ? '(min-width: 1500px) 1400px, 94vw' : '(min-width: 900px) 48vw, 94vw'}
-                  alt={img.alt || `${project.title}`}
-                />
+              <button type="button" class="zoom gallery__item" style={`--r:${img.ratio.toFixed(4)}`} data-lb={lb(img)} aria-label="Vis billede i fuld skærm">
+                <Picture img={img} sizes={sizesFor(row)} alt={img.alt || project.title} />
               </button>
             ))}
           </div>
@@ -135,35 +159,65 @@ const total = projects.length;
       </section>
     )}
 
+    {moreRows.length > 0 && (
+      <>
+        <div class="seemore">
+          <button type="button" class="seemore__btn" aria-expanded="false" aria-controls="more-images" data-more>
+            Se mere <span>{moreImages.length} billeder</span>
+          </button>
+        </div>
+        <section id="more-images" class="gallery gallery--more" aria-label="Flere billeder" hidden>
+          {moreRows.map((row) => (
+            <div class:list={['gallery__row', { 'gallery__row--full': row.full }]}>
+              {row.images.map((img) => (
+                <button type="button" class="zoom gallery__item" style={`--r:${img.ratio.toFixed(4)}`} data-lb={lb(img)} aria-label="Vis billede i fuld skærm">
+                  <Picture img={img} sizes={sizesFor(row)} alt={img.alt || project.title} />
+                </button>
+              ))}
+            </div>
+          ))}
+        </section>
+      </>
+    )}
+
     {project.plans.length > 0 && (
-      <section class="plans wrap" aria-labelledby="plans-title">
-        <h2 id="plans-title" class="eyebrow">Tegninger</h2>
+      <section class="plans" aria-labelledby="plans-title">
+        <h2 id="plans-title" class="heading">Tegninger</h2>
         <div class="plans__grid">
           {project.plans.map((img) => (
-            <button type="button" class="zoom plans__item" data-lb={lbIndex(img)} aria-label="Vis tegning i fuld skærm">
-              <Picture img={img} sizes="(min-width: 900px) 45vw, 94vw" alt={img.alt || `Tegning, ${project.title}`} />
+            <button type="button" class="zoom" data-lb={lb(img)} aria-label="Vis tegning i fuld skærm">
+              <Picture img={img} sizes="(min-width: 900px) 45vw, 90vw" alt={img.alt || `Tegning, ${project.title}`} />
             </button>
           ))}
         </div>
       </section>
     )}
 
-    {next && next !== project && (
-      <a href={`/projekter/${next.slug}`} class="next">
-        <Picture img={next.cover} sizes="100vw" cover alt="" />
-        <span class="next__shade" aria-hidden="true"></span>
-        <span class="next__text">
-          <span class="eyebrow">Næste projekt · {pad(next.number)}</span>
-          <span class="next__title">{next.title}</span>
-        </span>
-      </a>
+    <nav class="prevnext" aria-label="Andre projekter">
+      <a href={`/projekter/${prev.slug}`} class="prevnext__prev"><span aria-hidden="true">←</span> {prev.title}</a>
+      <a href="/#projekter" class="prevnext__all">Alle projekter · {pad(project.number)} / {pad(projects.length)}</a>
+      <a href={`/projekter/${next.slug}`} class="prevnext__next">{next.title} <span aria-hidden="true">→</span></a>
+    </nav>
+
+    {all.length > 1 && (
+      <section class="index" aria-labelledby="index-title">
+        <h2 id="index-title" class="heading">Indeks</h2>
+        <div class="index__grid">
+          {all.map((img, i) => (
+            <button type="button" class:list={['index__item', { 'index__item--wide': img.ratio > 1.1 }]} data-lb={i} aria-label={`Billede ${i + 1}`}>
+              <span class="index__img"><Picture img={img} sizes="(min-width: 1000px) 16vw, 40vw" cover alt="" /></span>
+              <span class="index__num">{pad(i + 1)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
     )}
   </article>
 
   <dialog class="lightbox" aria-label="Billedvisning" autofocus>
     <img class="lightbox__img" alt="" />
     <p class="lightbox__count" aria-live="polite"></p>
-    <button type="button" class="lightbox__btn lightbox__close" aria-label="Luk">Luk ✕</button>
+    <button type="button" class="lightbox__btn lightbox__close" aria-label="Luk">Luk</button>
     <button type="button" class="lightbox__btn lightbox__prev" aria-label="Forrige billede">←</button>
     <button type="button" class="lightbox__btn lightbox__next" aria-label="Næste billede">→</button>
   </dialog>
@@ -172,6 +226,18 @@ const total = projects.length;
 </Base>
 
 <script>
+  // "Se mere"
+  const moreBtn = document.querySelector<HTMLButtonElement>('[data-more]');
+  const more = document.getElementById('more-images');
+  moreBtn?.addEventListener('click', () => {
+    if (!more) return;
+    more.hidden = false;
+    requestAnimationFrame(() => more.classList.add('is-open'));
+    moreBtn.setAttribute('aria-expanded', 'true');
+    moreBtn.parentElement?.remove();
+  });
+
+  // Lightbox
   const data: { src: string; alt: string; lqip?: string }[] = JSON.parse(
     document.getElementById('lightbox-data')?.textContent || '[]',
   );
@@ -187,9 +253,7 @@ const total = projects.length;
   function show(n: number) {
     i = (n + data.length) % data.length;
     const item = data[i];
-    image.classList.remove('is-loaded');
     image.style.backgroundImage = item.lqip ? `url(${item.lqip})` : '';
-    image.onload = () => image.classList.add('is-loaded');
     image.src = item.src;
     image.alt = item.alt;
     count.textContent = `${String(i + 1).padStart(2, '0')} / ${String(data.length).padStart(2, '0')}`;

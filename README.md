@@ -8,8 +8,8 @@ siden skal ikke røres, når der kommer nye projekter.
 
 | Side | Indhold |
 | --- | --- |
-| `/` | Skiftende forsidebilleder (de projekter, der er markeret *Featured*), kort intro, alle projekter i et redaktionelt grid og et indeks |
-| `/projekter/<navn>` | Titel, tekst, alle billeder med fuldskærmsvisning (pile, tastatur og swipe) og link til næste projekt |
+| `/` | Forsidebilleder i fuld skærm (de projekter, der er markeret *Featured*), kort intro og alle projekter i et grid |
+| `/projekter/<navn>` | Stort forsidebillede, fakta og tekst, ca. 15 billeder og en **Se mere**-knap til resten, et indeks over alle billeder, fuldskærmsvisning (pile, tastatur og swipe) og links til forrige/næste projekt |
 | `/om` | Portræt, tekst og kontaktoplysninger |
 
 Gamle adresser (`/projects/...`, `/en/...`, `/about`, `/contact`) bliver sendt videre automatisk.
@@ -23,6 +23,7 @@ Gamle adresser (`/projects/...`, `/en/...`, `/about`, `/contact`) bliver sendt v
 | Forsidebilleder | Sæt flueben i *Featured on home page*. Liggende billeder fungerer bedst |
 | Projekttekst | *Description* (vises under forsidebilledet). *Short description* vises under titlen |
 | Fakta | *Year*, *Location*, *Area*, *Type* og *Photographer* vises kun, hvis de er udfyldt |
+| Have-billeder | Sæt flueben i **Have / udendørs** på billedet i *Gallery*. Billeder af huset vises først, haven til sidst |
 | Om-tekst og portræt | Dokumentet *About* |
 | E-mail, telefon, adresse, Instagram | Dokumentet *Site settings* |
 
@@ -30,6 +31,9 @@ Gamle adresser (`/projects/...`, `/en/...`, `/about`, `/contact`) bliver sendt v
 
 Titler må gerne skrives med STORE BOGSTAVER. Siden viser dem ensartet ("GALLIONSVEJ" → "Gallionsvej").
 Projektets adresse dannes automatisk ud fra titlen.
+
+Billeder af huset vises før billeder af haven. Er der mere end ca. 15 billeder, vises resten bag
+**Se mere**. Billederne lægges automatisk i rækker, så de passer sammen.
 
 ## Teknik
 
@@ -39,6 +43,9 @@ Projektets adresse dannes automatisk ud fra titlen.
 - Hosting på [Vercel](https://vercel.com). Siderne caches i 5 minutter (ISR) og bliver derefter
   opdateret fra Sanity.
 - Billeder leveres fra Sanitys billed-CDN i den rigtige størrelse til skærmen, med sløret forhåndsvisning.
+- Skrifter: Libre Caslon Text (overskrifter og brødtekst) og Jost (små tekster), hostet med siden.
+- `src/lib/garden.ts` markerer de eksisterende have-billeder. Nye markeres i Studio med *Have / udendørs*.
+  Feltet kommer først i Studio, når Studio er deployet igen (GitHub Action kører ved merge til `main`).
 
 ```
 src/

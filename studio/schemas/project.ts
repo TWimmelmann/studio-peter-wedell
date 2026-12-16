@@ -72,7 +72,16 @@ export default defineType({
         defineArrayMember({
           type: 'image',
           options: { hotspot: true },
-          fields: localizedImageFields,
+          fields: [
+            defineField({
+              name: 'garden',
+              title: 'Have / udendørs',
+              description: 'Sæt flueben hvis billedet viser haven eller terrassen. Det vises så efter billederne af huset.',
+              type: 'boolean',
+              initialValue: false,
+            }),
+            ...localizedImageFields,
+          ],
         }),
       ],
       options: { layout: 'grid' },

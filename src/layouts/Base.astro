@@ -1,22 +1,21 @@
 ---
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
-import '@fontsource-variable/hanken-grotesk';
+import '@fontsource/libre-caslon-text/400.css';
+import '@fontsource/libre-caslon-text/400-italic.css';
+import '@fontsource/libre-caslon-text/700.css';
+import '@fontsource-variable/jost';
 import '@/styles/global.css';
-import { getStudio } from '@/lib/sanity';
+import { getStudio, getProjects } from '@/lib/sanity';
 
 interface Props {
   title?: string;
   description?: string;
   image?: string;
-  /** Header sits on top of a full-bleed image (home page). */
-  overlay?: boolean;
-  /** Hide the big "Skriv til mig" line in the footer (the page has its own). */
-  hideCta?: boolean;
+  /** The page starts with a full-screen image: header text starts light. */
+  hero?: boolean;
 }
 
-const { title, description, image, overlay = false, hideCta = false } = Astro.props;
-const studio = await getStudio();
+const { title, description, image, hero = false } = Astro.props;
+const [studio, projects] = await Promise.all([getStudio(), getProjects()]);
 const fullTitle = title ? `${title} — ${studio.name}` : `${studio.name} — Arkitekt`;
 const desc =
   description ??
@@ -37,7 +36,7 @@ const year = new Date().getFullYear();
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://cdn.sanity.io" />
-    <meta name="theme-color" content="#f4f1ec" />
+    <meta name="theme-color" content="#f4efe4" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={desc} />
     <meta property="og:type" content="website" />
@@ -46,52 +45,102 @@ const year = new Date().getFullYear();
     {image && <meta property="og:image" content={image} />}
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
+  <body class:list={{ 'has-hero': hero }}>
     <a class="skip" href="#main">Gå til indhold</a>
-    <header class:list={['site-header', { 'site-header--overlay': overlay }]}>
-      <a href="/" class="wordmark" aria-label={`${studio.name} — forside`}>
-        <span>Studio</span> Peter Wedell
-      </a>
-      <nav aria-label="Hovedmenu">
+
+    <header class="hdr" data-hdr>
+      <a href="/" class="hdr__logo" aria-label={`${studio.name} — forside`}>Studio Peter Wedell</a>
+      <nav class="hdr__nav" aria-label="Hovedmenu">
         <a href="/#projekter" aria-current={path.startsWith('/projekter') ? 'page' : undefined}>Projekter</a>
-        <a href="/om" aria-current={path === '/om' ? 'page' : undefined}>Om</a>
+        <a href="/om" aria-current={path === '/om' ? 'page' : undefined}>Om studiet</a>
         <a href="/om#kontakt">Kontakt</a>
       </nav>
+      <button type="button" class="hdr__burger" aria-label="Åbn menu" aria-expanded="false" aria-controls="menu" data-burger>
+        <span></span><span></span><span></span>
+      </button>
     </header>
+
+    <div class="menu" id="menu" hidden data-menu>
+      <div class="menu__inner">
+        <nav class="menu__main" aria-label="Menu">
+          <a href="/">Forside</a>
+          <a href="/#projekter">Projekter</a>
+          <a href="/om">Om studiet</a>
+          <a href="/om#kontakt">Kontakt</a>
+        </nav>
+        <div class="menu__projects">
+          <p class="label">Projekter</p>
+          <ol>
+            {projects.map((p) => (
+              <li><a href={`/projekter/${p.slug}`}>{p.title}</a></li>
+            ))}
+          </ol>
+        </div>
+        <ul class="menu__small">
+          {studio.email && <li><a href={`mailto:${studio.email}`}>{studio.email}</a></li>}
+          {studio.phone && <li><a href={`tel:${studio.phone.replace(/\s/g, '')}`}>{studio.phone}</a></li>}
+          {studio.instagram && <li><a href={studio.instagram} rel="noopener">Instagram</a></li>}
+        </ul>
+      </div>
+    </div>
 
     <main id="main">
       <slot />
     </main>
 
-    <footer class="site-footer">
-      {!hideCta && (
-      <div class="site-footer__lead">
-        <p class="eyebrow">Kontakt</p>
-        <p class="site-footer__cta">
-          Har du et hus, en lejlighed eller et loftrum med potentiale?
-          {studio.email && <a href={`mailto:${studio.email}`}>Skriv til mig</a>}
-        </p>
-      </div>
-      )}
-      <div class:list={['site-footer__cols', { 'site-footer__cols--flush': hideCta }]}>
+    <footer class="ftr">
+      <div class="ftr__top">
+        <div class="ftr__brand">
+          <a href="/" class="ftr__logo">Studio Peter Wedell</a>
+          <p>Arkitektur og renovering med respekt for bygningens oprindelige kvaliteter.</p>
+        </div>
         <div>
-          <p class="eyebrow">Studio</p>
-          <p>{studio.name}</p>
+          <p class="label">Kontakt</p>
+          {studio.email && <p><a href={`mailto:${studio.email}`}>{studio.email}</a></p>}
+          {studio.phone && <p><a href={`tel:${studio.phone.replace(/\s/g, '')}`}>{studio.phone}</a></p>}
+        </div>
+        <div>
+          <p class="label">Adresse</p>
           {studio.address && <p set:html={studio.address.replace(/\n/g, '<br>')} />}
         </div>
         <div>
-          <p class="eyebrow">Skriv eller ring</p>
-          {studio.email && <p><a href={`mailto:${studio.email}`}>{studio.email}</a></p>}
-          {studio.phone && <p><a href={`tel:${studio.phone.replace(/\s/g, '')}`}>{studio.phone}</a></p>}
-          {studio.instagram && <p><a href={studio.instagram} rel="noopener">Instagram</a></p>}
-        </div>
-        <div>
-          <p class="eyebrow">Sider</p>
+          <p class="label">Sider</p>
           <p><a href="/#projekter">Projekter</a></p>
           <p><a href="/om">Om studiet</a></p>
+          {studio.instagram && <p><a href={studio.instagram} rel="noopener">Instagram</a></p>}
         </div>
       </div>
-      <p class="site-footer__legal">© {year} {studio.name}</p>
+      <div class="ftr__bottom">
+        <p>© {year} {studio.name}</p>
+        <p>Arkitekt · København</p>
+      </div>
     </footer>
+
+    <script>
+      // Header: light over a full-screen image, solid once scrolled.
+      const hdr = document.querySelector<HTMLElement>('[data-hdr]')!;
+      const onScroll = () => hdr.classList.toggle('is-solid', window.scrollY > 40);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      // Full-screen menu
+      const burger = document.querySelector<HTMLButtonElement>('[data-burger]')!;
+      const menu = document.querySelector<HTMLElement>('[data-menu]')!;
+      function setMenu(open: boolean) {
+        burger.setAttribute('aria-expanded', String(open));
+        burger.setAttribute('aria-label', open ? 'Luk menu' : 'Åbn menu');
+        document.body.classList.toggle('menu-open', open);
+        if (open) {
+          menu.hidden = false;
+          requestAnimationFrame(() => menu.classList.add('is-open'));
+        } else {
+          menu.classList.remove('is-open');
+          setTimeout(() => { if (!menu.classList.contains('is-open')) menu.hidden = true; }, 700);
+        }
+      }
+      burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+      menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) setMenu(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) setMenu(false); });
+    </script>
   </body>
 </html>

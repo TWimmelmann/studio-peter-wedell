@@ -4,11 +4,15 @@
  * when projects or images are added.
  */
 
+import { GARDEN_IMAGES } from './garden';
+
 const PROJECT_ID = import.meta.env.PUBLIC_SANITY_PROJECT_ID || 'w5arpvh7';
 const DATASET = import.meta.env.PUBLIC_SANITY_DATASET || 'production';
 const ENDPOINT = `https://${PROJECT_ID}.apicdn.sanity.io/v2024-10-01/data/query/${DATASET}`;
 
 export type Img = {
+  /** Sanity asset hash, e.g. "70429388a9…" */
+  id: string;
   url: string;
   width: number;
   height: number;
@@ -16,6 +20,8 @@ export type Img = {
   lqip?: string;
   alt?: string;
   hotspot?: { x: number; y: number };
+  /** Shows the garden/terrace rather than the house — sorted last. */
+  garden: boolean;
 };
 
 export type Project = {
@@ -49,7 +55,7 @@ export type Studio = {
 };
 
 const IMAGE = `{
-  hotspot,
+  hotspot, garden,
   "alt": coalesce(alt.da, alt.en),
   "asset": asset->{ url, metadata { lqip, dimensions } }
 }`;
@@ -83,7 +89,9 @@ function toImg(raw: any): Img | null {
   const asset = raw?.asset;
   const dims = asset?.metadata?.dimensions;
   if (!asset?.url || !dims) return null;
+  const id = String(asset.url).split('/').pop()!.split('-')[0];
   return {
+    id,
     url: asset.url,
     width: dims.width,
     height: dims.height,
@@ -91,6 +99,7 @@ function toImg(raw: any): Img | null {
     lqip: asset.metadata?.lqip,
     alt: raw.alt || undefined,
     hotspot: raw.hotspot ? { x: raw.hotspot.x, y: raw.hotspot.y } : undefined,
+    garden: raw.garden === true || GARDEN_IMAGES.has(id),
   };
 }
 
@@ -159,9 +168,11 @@ export async function getProjects(): Promise<Project[]> {
     used.add(slug);
 
     // The cover is often also the first gallery image — don't show it twice.
-    const images = (p.gallery ?? [])
+    // Pictures of the house come first, garden/terrace pictures after.
+    const gallery = (p.gallery ?? [])
       .map(toImg)
       .filter((i: Img | null): i is Img => !!i && i.url !== cover.url);
+    const images = [...gallery.filter((i: Img) => !i.garden), ...gallery.filter((i: Img) => i.garden)];
 
     projects.push({
       id: p._id,
