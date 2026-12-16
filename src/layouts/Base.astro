@@ -1,0 +1,97 @@
+---
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/hanken-grotesk';
+import '@/styles/global.css';
+import { getStudio } from '@/lib/sanity';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  /** Header sits on top of a full-bleed image (home page). */
+  overlay?: boolean;
+  /** Hide the big "Skriv til mig" line in the footer (the page has its own). */
+  hideCta?: boolean;
+}
+
+const { title, description, image, overlay = false, hideCta = false } = Astro.props;
+const studio = await getStudio();
+const fullTitle = title ? `${title} — ${studio.name}` : `${studio.name} — Arkitekt`;
+const desc =
+  description ??
+  'Studio Peter Wedell — arkitekt med over 20 års erfaring i renovering af villaer, lejligheder og taglejligheder med fokus på lys, materialer og håndværk.';
+const site = Astro.site ?? Astro.url;
+const canonical = new URL(Astro.url.pathname, site).toString();
+const path = Astro.url.pathname;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://cdn.sanity.io" />
+    <meta name="theme-color" content="#f4f1ec" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="da_DK" />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Gå til indhold</a>
+    <header class:list={['site-header', { 'site-header--overlay': overlay }]}>
+      <a href="/" class="wordmark" aria-label={`${studio.name} — forside`}>
+        <span>Studio</span> Peter Wedell
+      </a>
+      <nav aria-label="Hovedmenu">
+        <a href="/#projekter" aria-current={path.startsWith('/projekter') ? 'page' : undefined}>Projekter</a>
+        <a href="/om" aria-current={path === '/om' ? 'page' : undefined}>Om</a>
+        <a href="/om#kontakt">Kontakt</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      {!hideCta && (
+      <div class="site-footer__lead">
+        <p class="eyebrow">Kontakt</p>
+        <p class="site-footer__cta">
+          Har du et hus, en lejlighed eller et loftrum med potentiale?
+          {studio.email && <a href={`mailto:${studio.email}`}>Skriv til mig</a>}
+        </p>
+      </div>
+      )}
+      <div class:list={['site-footer__cols', { 'site-footer__cols--flush': hideCta }]}>
+        <div>
+          <p class="eyebrow">Studio</p>
+          <p>{studio.name}</p>
+          {studio.address && <p set:html={studio.address.replace(/\n/g, '<br>')} />}
+        </div>
+        <div>
+          <p class="eyebrow">Skriv eller ring</p>
+          {studio.email && <p><a href={`mailto:${studio.email}`}>{studio.email}</a></p>}
+          {studio.phone && <p><a href={`tel:${studio.phone.replace(/\s/g, '')}`}>{studio.phone}</a></p>}
+          {studio.instagram && <p><a href={studio.instagram} rel="noopener">Instagram</a></p>}
+        </div>
+        <div>
+          <p class="eyebrow">Sider</p>
+          <p><a href="/#projekter">Projekter</a></p>
+          <p><a href="/om">Om studiet</a></p>
+        </div>
+      </div>
+      <p class="site-footer__legal">© {year} {studio.name}</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+---
+// Old URLs (/projects/<slug>) → new URLs (/projekter/<slug>)
+const { slug = '' } = Astro.params;
+return Astro.redirect(slug ? `/projekter/${slug}` : '/#projekter', 301);
+---

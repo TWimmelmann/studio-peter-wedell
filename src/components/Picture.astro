@@ -1,0 +1,36 @@
+---
+import { imgUrl, srcset, type Img } from '@/lib/sanity';
+
+interface Props {
+  img: Img;
+  sizes: string;
+  alt?: string;
+  eager?: boolean;
+  class?: string;
+  /** Crop to the frame using the image's hotspot instead of showing it whole. */
+  cover?: boolean;
+  [key: string]: any;
+}
+
+const { img, sizes, alt, eager = false, class: className, cover = false, ...rest } = Astro.props;
+const position = img.hotspot ? `${(img.hotspot.x * 100).toFixed(1)}% ${(img.hotspot.y * 100).toFixed(1)}%` : '50% 50%';
+const style = [
+  img.lqip ? `background-image:url(${img.lqip})` : '',
+  cover ? `object-position:${position};background-position:${position}` : '',
+].filter(Boolean).join(';');
+---
+
+<img
+  src={imgUrl(img, 1600)}
+  srcset={srcset(img)}
+  sizes={sizes}
+  width={img.width}
+  height={img.height}
+  alt={alt ?? img.alt ?? ''}
+  loading={eager ? 'eager' : 'lazy'}
+  decoding="async"
+  fetchpriority={eager ? 'high' : undefined}
+  class:list={['pic', { 'pic--cover': cover }, className]}
+  style={style}
+  {...rest}
+/>

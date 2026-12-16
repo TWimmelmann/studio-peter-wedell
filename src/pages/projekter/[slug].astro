@@ -1,0 +1,226 @@
+---
+import Base from '@/layouts/Base.astro';
+import Picture from '@/components/Picture.astro';
+import { getProjects, imgUrl, pad, slugify, TYPE_LABELS, type Img } from '@/lib/sanity';
+import { toHTML } from '@portabletext/to-html';
+
+const { slug = '' } = Astro.params;
+const projects = await getProjects();
+let index = projects.findIndex((p) => p.slug === slug);
+
+if (index === -1) {
+  // Old links used Sanity's own slug (e.g. "Prinsesse Alexandrines Alle").
+  const wanted = slugify(decodeURIComponent(slug));
+  const old = projects.find((p) => slugify(p.sanitySlug) === wanted);
+  if (old) return Astro.redirect(`/projekter/${old.slug}`, 301);
+  return Astro.rewrite('/404');
+}
+
+const project = projects[index];
+const next = projects[(index + 1) % projects.length];
+
+// Description: skip empty paragraphs left over from the editor.
+const blocks = project.description.filter(
+  (b: any) => b._type !== 'block' || (b.children ?? []).some((c: any) => (c.text ?? '').trim()),
+);
+const descriptionHtml = blocks.length ? toHTML(blocks) : '';
+
+const facts = [
+  ['År', project.year],
+  ['Sted', project.location],
+  ['Areal', project.area],
+  ['Type', project.type ? TYPE_LABELS[project.type] ?? project.type : undefined],
+  ['Foto', project.photographer],
+].filter(([, v]) => v) as [string, string | number][];
+
+// Lightbox order: cover, gallery, plans.
+const all: Img[] = [project.cover, ...project.images, ...project.plans];
+const lbIndex = (img: Img) => all.indexOf(img);
+
+// Gallery rhythm: landscapes alternate between full width and side-by-side pairs;
+// portraits are paired so both sit at the same height; a lone portrait sits narrow.
+type Row = { kind: 'full' | 'pair' | 'single'; images: Img[]; side?: 'left' | 'right' };
+const rows: Row[] = [];
+const isWide = (img: Img) => img.ratio > 1.1;
+const imgs = project.images;
+let lastFull = false;
+let singles = 0;
+for (let i = 0; i < imgs.length; ) {
+  const a = imgs[i];
+  const b = imgs[i + 1];
+  if (isWide(a)) {
+    if (lastFull && b && isWide(b)) {
+      rows.push({ kind: 'pair', images: [a, b] });
+      i += 2;
+      lastFull = false;
+    } else {
+      rows.push({ kind: 'full', images: [a] });
+      i += 1;
+      lastFull = true;
+    }
+  } else if (b && !isWide(b)) {
+    rows.push({ kind: 'pair', images: [a, b] });
+    i += 2;
+    lastFull = false;
+  } else {
+    rows.push({ kind: 'single', images: [a], side: singles++ % 2 === 0 ? 'right' : 'left' });
+    i += 1;
+    lastFull = false;
+  }
+}
+
+const coverIsWide = isWide(project.cover);
+const total = projects.length;
+---
+
+<Base
+  title={project.title}
+  description={project.intro || `${project.title} — et projekt af Studio Peter Wedell.`}
+  image={imgUrl(project.cover, 1200)}
+>
+  <article class="project">
+    <header class="project__head wrap">
+      <nav class="project__crumbs" aria-label="Brødkrumme">
+        <a href="/#projekter">← Alle projekter</a>
+        <span>{pad(project.number)} / {pad(total)}</span>
+      </nav>
+      <h1 class="project__title">{project.title}</h1>
+      {project.intro && <p class="project__intro">{project.intro}</p>}
+    </header>
+
+    <figure class:list={['project__cover', coverIsWide ? 'project__cover--wide' : 'project__cover--tall']}>
+      <button type="button" class="zoom" data-lb={0} aria-label="Vis billede i fuld skærm">
+        <Picture img={project.cover} sizes={coverIsWide ? '100vw' : '(min-width: 900px) 60vw, 100vw'} eager alt={project.cover.alt || project.title} />
+      </button>
+    </figure>
+
+    {(descriptionHtml || facts.length > 0) && (
+      <section class="project__about wrap">
+        <p class="eyebrow">Om projektet</p>
+        <div>
+          {descriptionHtml && <div class="prose" set:html={descriptionHtml} />}
+          {facts.length > 0 && (
+            <dl class="facts">
+              {facts.map(([k, v]) => (
+                <div><dt>{k}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
+          )}
+          {project.credits && <p class="credits">{project.credits}</p>}
+        </div>
+      </section>
+    )}
+
+    {rows.length > 0 && (
+      <section class="gallery wrap" aria-label="Billeder">
+        {rows.map((row) => (
+          <div class:list={['gallery__row', `gallery__row--${row.kind}`, row.side && `gallery__row--${row.side}`]}>
+            {row.images.map((img) => (
+              <button
+                type="button"
+                class="zoom gallery__item"
+                style={`--r:${img.ratio.toFixed(4)}`}
+                data-lb={lbIndex(img)}
+                aria-label="Vis billede i fuld skærm"
+              >
+                <Picture
+                  img={img}
+                  sizes={row.kind === 'full' ? '(min-width: 1500px) 1400px, 94vw' : '(min-width: 900px) 48vw, 94vw'}
+                  alt={img.alt || `${project.title}`}
+                />
+              </button>
+            ))}
+          </div>
+        ))}
+      </section>
+    )}
+
+    {project.plans.length > 0 && (
+      <section class="plans wrap" aria-labelledby="plans-title">
+        <h2 id="plans-title" class="eyebrow">Tegninger</h2>
+        <div class="plans__grid">
+          {project.plans.map((img) => (
+            <button type="button" class="zoom plans__item" data-lb={lbIndex(img)} aria-label="Vis tegning i fuld skærm">
+              <Picture img={img} sizes="(min-width: 900px) 45vw, 94vw" alt={img.alt || `Tegning, ${project.title}`} />
+            </button>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {next && next !== project && (
+      <a href={`/projekter/${next.slug}`} class="next">
+        <Picture img={next.cover} sizes="100vw" cover alt="" />
+        <span class="next__shade" aria-hidden="true"></span>
+        <span class="next__text">
+          <span class="eyebrow">Næste projekt · {pad(next.number)}</span>
+          <span class="next__title">{next.title}</span>
+        </span>
+      </a>
+    )}
+  </article>
+
+  <dialog class="lightbox" aria-label="Billedvisning" autofocus>
+    <img class="lightbox__img" alt="" />
+    <p class="lightbox__count" aria-live="polite"></p>
+    <button type="button" class="lightbox__btn lightbox__close" aria-label="Luk">Luk ✕</button>
+    <button type="button" class="lightbox__btn lightbox__prev" aria-label="Forrige billede">←</button>
+    <button type="button" class="lightbox__btn lightbox__next" aria-label="Næste billede">→</button>
+  </dialog>
+
+  <script type="application/json" id="lightbox-data" set:html={JSON.stringify(all.map((img) => ({ src: imgUrl(img, 2400, 85), alt: img.alt || project.title, lqip: img.lqip })))} />
+</Base>
+
+<script>
+  const data: { src: string; alt: string; lqip?: string }[] = JSON.parse(
+    document.getElementById('lightbox-data')?.textContent || '[]',
+  );
+  const dialog = document.querySelector<HTMLDialogElement>('.lightbox')!;
+  const image = dialog.querySelector<HTMLImageElement>('.lightbox__img')!;
+  const count = dialog.querySelector<HTMLElement>('.lightbox__count')!;
+  let i = 0;
+
+  function preload(n: number) {
+    const item = data[(n + data.length) % data.length];
+    if (item) new Image().src = item.src;
+  }
+  function show(n: number) {
+    i = (n + data.length) % data.length;
+    const item = data[i];
+    image.classList.remove('is-loaded');
+    image.style.backgroundImage = item.lqip ? `url(${item.lqip})` : '';
+    image.onload = () => image.classList.add('is-loaded');
+    image.src = item.src;
+    image.alt = item.alt;
+    count.textContent = `${String(i + 1).padStart(2, '0')} / ${String(data.length).padStart(2, '0')}`;
+    preload(i + 1);
+    preload(i - 1);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-lb]').forEach((el) =>
+    el.addEventListener('click', () => {
+      show(Number(el.dataset.lb));
+      dialog.showModal();
+      document.documentElement.classList.add('no-scroll');
+    }),
+  );
+  dialog.addEventListener('close', () => document.documentElement.classList.remove('no-scroll'));
+  dialog.querySelector('.lightbox__close')!.addEventListener('click', () => dialog.close());
+  dialog.querySelector('.lightbox__prev')!.addEventListener('click', () => show(i - 1));
+  dialog.querySelector('.lightbox__next')!.addEventListener('click', () => show(i + 1));
+  image.addEventListener('click', () => show(i + 1));
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') show(i + 1);
+    if (e.key === 'ArrowLeft') show(i - 1);
+  });
+
+  let x0: number | null = null;
+  dialog.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+  dialog.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+    x0 = null;
+  });
+</script>

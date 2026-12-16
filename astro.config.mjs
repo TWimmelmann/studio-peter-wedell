@@ -1,24 +1,24 @@
 import { defineConfig } from 'astro/config';
-import tailwind from '@astrojs/tailwind';
 import vercel from '@astrojs/vercel';
 
-// https://astro.build/config
+// Pages are rendered on Vercel and cached for 5 minutes (ISR).
+// When Peter publishes a change in Sanity, it shows up on the site
+// within a few minutes — no rebuild or deploy needed.
 export default defineConfig({
-  site: 'https://example.com',
+  site: process.env.PUBLIC_SITE_URL || undefined,
   output: 'server',
   adapter: vercel({
-    imageService: true,
+    isr: { expiration: 300 },
     webAnalytics: { enabled: false },
   }),
-  integrations: [tailwind({ applyBaseStyles: false })],
-  i18n: {
-    defaultLocale: 'da',
-    locales: ['da', 'en'],
-    routing: {
-      prefixDefaultLocale: false,
-    },
-  },
-  image: {
-    domains: ['cdn.sanity.io'],
+  redirects: {
+    '/en': '/',
+    '/en/about': '/om',
+    '/en/contact': '/om#kontakt',
+    '/en/projects': '/#projekter',
+    '/about': '/om',
+    '/contact': '/om#kontakt',
+    '/projects': '/#projekter',
+    '/projekter': '/#projekter',
   },
 });

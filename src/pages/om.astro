@@ -1,0 +1,62 @@
+---
+import Base from '@/layouts/Base.astro';
+import Picture from '@/components/Picture.astro';
+import { getStudio, getProjects, imgUrl } from '@/lib/sanity';
+
+const [studio, projects] = await Promise.all([getStudio(), getProjects()]);
+const paragraphs = (studio.bio ?? '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const [lead, ...rest] = paragraphs;
+---
+
+<Base title="Om" hideCta image={studio.portrait ? imgUrl(studio.portrait, 1200) : undefined}>
+  <section class="about wrap">
+    <header class="about__head">
+      <p class="eyebrow">Om studiet</p>
+      <h1 class="page-title">{studio.name}</h1>
+    </header>
+
+    <div class="about__grid">
+      {studio.portrait && (
+        <figure class="about__portrait">
+          <Picture img={studio.portrait} sizes="(min-width: 900px) 38vw, 94vw" eager cover alt={`Portræt, ${studio.name}`} />
+        </figure>
+      )}
+      <div class="about__text">
+        {lead && <p class="about__lead">{lead}</p>}
+        <div class="prose">
+          {rest.map((p) => <p>{p}</p>)}
+        </div>
+
+        <dl class="about__stats">
+          <div><dt>20+</dt><dd>års erfaring</dd></div>
+          <div><dt>{projects.length}</dt><dd>udvalgte projekter</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="kontakt" class="contact wrap" aria-labelledby="kontakt-title">
+    <p class="eyebrow">Kontakt</p>
+    <div>
+      <h2 id="kontakt-title" class="contact__title">Lad os tale om dit projekt.</h2>
+      <p class="contact__text">
+        Fra de første skitser til det færdige resultat. Skriv et par linjer om dit hus eller din lejlighed,
+        så vender jeg tilbage.
+      </p>
+      <ul class="contact__list">
+        {studio.email && (
+          <li><span>E-mail</span><a href={`mailto:${studio.email}`}>{studio.email}</a></li>
+        )}
+        {studio.phone && (
+          <li><span>Telefon</span><a href={`tel:${studio.phone.replace(/\s/g, '')}`}>{studio.phone}</a></li>
+        )}
+        {studio.address && (
+          <li><span>Adresse</span><span>{studio.address}</span></li>
+        )}
+        {studio.instagram && (
+          <li><span>Instagram</span><a href={studio.instagram} rel="noopener">Følg med</a></li>
+        )}
+      </ul>
+    </div>
+  </section>
+</Base>
