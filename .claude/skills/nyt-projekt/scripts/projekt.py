@@ -132,8 +132,10 @@ def cmd_upload(a):
             continue
         name = slugify(os.path.splitext(os.path.basename(r[0]))[0]) + os.path.splitext(r[0])[1].lower()
         for attempt in range(3):
+            ext = os.path.splitext(r[0])[1].lower().lstrip(".")
+            mime = {"jpg": "jpeg", "tif": "tiff"}.get(ext, ext)
             res = curl(["-X", "POST", f"{API}/assets/images/{DATASET}?filename={urllib.parse.quote(name)}",
-                        "--data-binary", f"@{r[0]}"])
+                        "-H", f"Content-Type: image/{mime}", "--data-binary", f"@{r[0]}"])
             if res.get("document", {}).get("_id"):
                 r[2] = res["document"]["_id"]; break
         else:
