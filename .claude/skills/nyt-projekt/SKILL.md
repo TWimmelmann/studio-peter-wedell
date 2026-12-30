@@ -41,7 +41,15 @@ Brugeren skriver dansk og er ikke udvikler: svar kort på dansk, uden kode og te
 
 ## Mange billeder (mere end ca. 20)
 
-Chatten tager omkring 20 billeder pr. besked. Det er fint at sende flere beskeder i træk. Saml så alle med `collect` (giv alle kilder på én gang), så fjernes dubletter på tværs. Ved rigtig mange billeder kan brugeren i stedet trække dem direkte ind i projektets **Gallery** i Sanity Studio (opret projektet med titel først) og sige til. Så bruger du `fetch` + `--update` til at sortere, vælge forside og markere have.
+Bedst: et WeTransfer-link (se nedenfor). Ellers: chatten tager omkring 20 billeder pr. besked. Det er fint at sende flere beskeder i træk. Saml så alle med `collect` (giv alle kilder på én gang), så fjernes dubletter på tværs. Ved rigtig mange billeder kan brugeren i stedet trække dem direkte ind i projektets **Gallery** i Sanity Studio (opret projektet med titel først) og sige til. Så bruger du `fetch` + `--update` til at sortere, vælge forside og markere have.
+
+## WeTransfer-link
+
+Det er den nemmeste vej med mange billeder. Miljøet tillader `we.tl`, `wetransfer.com` og `download.wetransfer.com`.
+1. `curl -sS -o /dev/null -w "%{redirect_url}" https://we.tl/t-XXXX` giver `https://wetransfer.com/downloads/<transfer_id>/<security_hash>?...`.
+2. `curl -sS -X POST https://wetransfer.com/api/v4/transfers/<transfer_id>/download -H "Content-Type: application/json" -H "x-requested-with: XMLHttpRequest" -d '{"security_hash":"<hash>","intent":"entire_transfer"}'` svarer med `direct_link`, og den henter du med curl (zip).
+3. Pak ud med `python3 -I` og zipfile i en ny, tom mappe. Tjek, at ingen stier starter med `/` eller `..`. Kør derefter `collect` på mapperne. Mappenavne som INDOOR/OUTDOOR hjælper med sorteringen.
+4. Er der mange billeder, så læg et udvalg af de bedste ude og inde blandt de første ~15, da kun de vises før "Se mere". Sæt næsten ens billeder og billeder med fotoudstyr (stativ o.l.) til `skip`.
 
 ## Godt at vide
 
