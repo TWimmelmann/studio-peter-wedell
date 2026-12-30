@@ -5,7 +5,7 @@ description: Tilføj et nyt projekt (eller flere billeder til et eksisterende) p
 
 # Nyt projekt på studio-peter-wedell.vercel.app
 
-Siden henter projekter fra Sanity (projekt `w5arpvh7`, dataset `production`). Et nyt projekt = billeder uploadet som Sanity-assets + et `project`-dokument. Vercel-siden opdaterer selv inden for ca. 5 min (ISR), når dokumentet er publiceret. Der skal ikke deployes kode.
+Siden henter projekter fra Sanity (projekt `w5arpvh7`, dataset `production`). Et nyt projekt = billeder uploadet som Sanity-assets + et `project`-dokument. Vercel-siden opdaterer selv inden for ca. 1 min (ISR), når dokumentet er publiceret. Der skal ikke deployes kode.
 
 Brugeren skriver dansk og er ikke udvikler: svar kort på dansk, uden kode og tekniske detaljer.
 
@@ -32,7 +32,7 @@ Brugeren skriver dansk og er ikke udvikler: svar kort på dansk, uden kode og te
      --short-da "…" --short-en "…" [--area "180 m²"] [--photographer "…"] [--type residential|interior|renovation]
    ```
    Det oprettes som `drafts.<slug>`. Brug `--dry-run` først, hvis du er i tvivl. Brug kun `--publish`, hvis brugeren beder om at lægge det direkte ud.
-8. **Fortæl brugeren:** åbn Sanity Studio → Project → <navn> → tjek → **Publish**. Så er det på siden inden for ca. 5 min.
+8. **Fortæl brugeren:** åbn Sanity Studio → Project → <navn> → tjek → **Publish**. Så er det på siden inden for ca. 1–2 min. Tjek selv bagefter med curl mod https://studio-peter-wedell.vercel.app/projekter/<slug> (genindlæs efter et minut, hvis den ikke er der endnu).
 
 ## Ret et eksisterende projekt
 

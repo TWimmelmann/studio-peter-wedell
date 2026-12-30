@@ -27,7 +27,7 @@ Gamle adresser (`/projects/...`, `/en/...`, `/about`, `/contact`) bliver sendt v
 | Om-tekst og portræt | Dokumentet *About* |
 | E-mail, telefon, adresse, Instagram | Dokumentet *Site settings* |
 
-Ændringer kan ses på siden inden for ca. 5 minutter efter **Publish**. Der skal ikke deployes.
+Ændringer kan ses på siden inden for ca. 1 minut efter **Publish**. Der skal ikke deployes.
 
 Titler må gerne skrives med STORE BOGSTAVER. Siden viser dem ensartet ("GALLIONSVEJ" → "Gallionsvej").
 Projektets adresse dannes automatisk ud fra titlen.
@@ -40,7 +40,7 @@ Billeder af huset vises før billeder af haven. Er der mere end ca. 15 billeder,
 - [Astro](https://astro.build) med én CSS-fil (`src/styles/global.css`). Ingen frameworks.
 - Indhold hentes direkte fra Sanitys API (`src/lib/sanity.ts`). Projekt-id'et er indbygget,
   så siden virker uden `.env`.
-- Hosting på [Vercel](https://vercel.com). Siderne caches i 5 minutter (ISR) og bliver derefter
+- Hosting på [Vercel](https://vercel.com). Siderne caches i 1 minut (ISR) og bliver derefter
   opdateret fra Sanity.
 - Billeder leveres fra Sanitys billed-CDN i den rigtige størrelse til skærmen, med sløret forhåndsvisning.
 - Skrifter: Libre Caslon Text (overskrifter og brødtekst) og Jost (små tekster), hostet med siden.
